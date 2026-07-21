@@ -1,557 +1,2027 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#050914">
-<title>Particle Life 4D</title>
-<style>
-  :root{color-scheme:dark;--bg:#050914;--glass:rgba(8,14,28,.78);--line:rgba(180,215,255,.16);--text:#eef7ff;--muted:#91a4ba;--accent:#6ee7ff}
-  *{box-sizing:border-box}
-  html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--bg);font:500 13px/1.25 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--text);touch-action:none}
-  button,input,select{font:inherit;color:inherit}
-  button,select{border:1px solid var(--line);background:rgba(15,25,44,.86);border-radius:10px}
-  button{min-height:36px;padding:0 12px;cursor:pointer;transition:background .15s,border-color .15s,transform .08s}
-  button:hover{background:rgba(28,46,76,.92);border-color:rgba(166,223,255,.35)}
-  button:active{transform:translateY(1px)}
-  button.active{background:rgba(71,175,220,.20);border-color:rgba(110,231,255,.55);color:#dffbff}
-  button.primary{background:rgba(61,167,214,.24);border-color:rgba(110,231,255,.55)}
-  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-  #world{z-index:0;background:radial-gradient(circle at 50% 50%,#0a1930 0,#050914 62%,#03060d 100%)}
-  #particleLayer{z-index:1;background:transparent;pointer-events:none}
-  #topbar{position:fixed;z-index:3;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
-  .brand,.actions{pointer-events:auto}
-  .brand{padding:9px 11px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(180deg,rgba(10,18,35,.78),rgba(6,11,23,.56));backdrop-filter:blur(14px);box-shadow:0 12px 35px rgba(0,0,0,.25)}
-  .title{font-weight:850;letter-spacing:.12em;font-size:13px}.title b{color:var(--accent)}
-  .stats{display:flex;gap:10px;margin-top:4px;color:var(--muted);font-size:11px;letter-spacing:.04em}
-  .stats strong{color:#d9efff;font-weight:750}
-  .actions{display:flex;gap:7px}.actions button{width:38px;padding:0;font-size:16px;backdrop-filter:blur(12px)}
-  #panel{position:fixed;z-index:4;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(960px,calc(100% - 24px));padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--glass);backdrop-filter:blur(18px);box-shadow:0 18px 60px rgba(0,0,0,.35);transition:transform .2s,opacity .2s}
-  #panel.hidden{opacity:0;pointer-events:none;transform:translate(-50%,calc(100% + 28px))}
-  .scenario-bar{display:grid;grid-template-columns:auto minmax(210px,360px);gap:10px;align-items:center;margin-bottom:9px;padding-bottom:9px;border-bottom:1px solid var(--line)}
-  .scenario-bar label{color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
-  .scenario-bar select{height:36px}
-  .controls{display:grid;grid-template-columns:1.15fr 1fr 1fr 1fr 1fr auto;gap:9px;align-items:end}
-  .control{min-width:0}.control label{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin:0 2px 5px}.control output{color:#dff7ff}
-  select{width:100%;height:36px;padding:0 9px;outline:none}
-  input[type=range]{width:100%;height:18px;margin:8px 0 0;accent-color:#71dcf6}
-  .toggles{display:flex;gap:6px;flex-wrap:wrap}.toggles button{min-width:42px;padding:0 9px}
-  #sliceControl{display:none}.slice-on #sliceControl{display:block}
-  #rulesRow{display:none;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);grid-template-columns:auto 1fr;gap:12px;align-items:center}
-  #panel.rules-open #rulesRow{display:grid}
-  #matrix{display:grid;gap:4px;justify-content:start;touch-action:none;align-items:center}
-  .matrix-cell{width:28px;height:28px;border:0;border-radius:6px;padding:0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);min-height:0}
-  .matrix-head,.matrix-side,.matrix-corner{display:grid;place-items:center;width:28px;height:28px;border-radius:7px;font-size:10px;font-weight:800;letter-spacing:.04em;border:1px solid rgba(255,255,255,.10);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
-  .matrix-head,.matrix-side{color:#08111f;text-shadow:0 1px 0 rgba(255,255,255,.18)}
-  .matrix-corner{border-style:dashed;color:var(--muted);background:rgba(255,255,255,.03);font-size:9px}
-  .rules-help{color:var(--muted);max-width:420px;font-size:12px}.rules-help b{color:#eef8ff}.rules-buttons{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}.rules-legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}.legend-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);color:#d9efff;font-size:11px}.legend-chip i{display:inline-block;width:10px;height:10px;border-radius:999px;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset}
-  #hint{position:fixed;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(5,9,20,.68);color:#c8d7e6;pointer-events:none;opacity:0;transition:opacity .35s;text-align:center;backdrop-filter:blur(10px)}
-  #hint.show{opacity:1}
-  #help{position:fixed;z-index:10;inset:0;display:none;place-items:center;padding:20px;background:rgba(2,5,12,.72);backdrop-filter:blur(8px)}
-  #help.open{display:grid}.help-card{width:min(540px,100%);padding:20px;border:1px solid var(--line);border-radius:18px;background:#0a1222;box-shadow:0 30px 100px rgba(0,0,0,.55)}
-  .help-card h2{margin:0 0 8px;font-size:22px}.help-card p{color:#aabbd0;margin:8px 0}.help-card strong{color:#ecf8ff}.help-card .close{width:100%;margin-top:10px}
-  .key{display:inline-grid;place-items:center;min-width:24px;height:22px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:#101b2e;color:#dff5ff;font-size:11px}
-  @media(max-width:760px){
-    .brand{padding:8px 9px}.stats{gap:7px}.actions button{width:36px}
-    #panel{bottom:max(8px,env(safe-area-inset-bottom));padding:9px}
-    .scenario-bar{grid-template-columns:1fr;margin-bottom:8px;padding-bottom:8px;gap:5px}
-    .controls{grid-template-columns:1fr 1fr 1fr;gap:8px}
-    .control:nth-child(3),.control:nth-child(5){display:none}
-    .toggles{grid-column:span 2;justify-content:flex-end}
-    #rulesRow{grid-template-columns:1fr}.matrix-cell,.matrix-head,.matrix-side,.matrix-corner{width:min(9vw,30px);height:min(9vw,30px)}
-  }
-  @media(max-width:430px){.title{font-size:11px}.stats span:nth-child(3){display:none}.controls{grid-template-columns:1fr 1fr}.toggles{grid-column:span 2}.control:nth-child(3){display:none}}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+    <meta name="theme-color" content="#050914">
+    <title>Particle Life 4D</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #050914;
+            --glass: rgba(8, 14, 28, .78);
+            --line: rgba(180, 215, 255, .16);
+            --text: #eef7ff;
+            --muted: #91a4ba;
+            --accent: #6ee7ff
+        }
+        * {
+            box-sizing: border-box
+        }
+        html,
+        body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            overflow: hidden;
+            background: var(--bg);
+            font: 500 13px/1.25 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: var(--text);
+            touch-action: none
+        }
+        button,
+        input,
+        select {
+            font: inherit;
+            color: inherit
+        }
+        button,
+        select {
+            border: 1px solid var(--line);
+            background: rgba(15, 25, 44, .86);
+            border-radius: 10px
+        }
+        button {
+            min-height: 36px;
+            padding: 0 12px;
+            cursor: pointer;
+            transition: background .15s, border-color .15s, transform .08s
+        }
+        button:hover {
+            background: rgba(28, 46, 76, .92);
+            border-color: rgba(166, 223, 255, .35)
+        }
+        button:active {
+            transform: translateY(1px)
+        }
+        button.active {
+            background: rgba(71, 175, 220, .20);
+            border-color: rgba(110, 231, 255, .55);
+            color: #dffbff
+        }
+        button.primary {
+            background: rgba(61, 167, 214, .24);
+            border-color: rgba(110, 231, 255, .55)
+        }
+        canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block
+        }
+        #world {
+            z-index: 0;
+            background: radial-gradient(circle at 50% 50%, #0a1930 0, #050914 62%, #03060d 100%)
+        }
+        #particleLayer {
+            z-index: 1;
+            background: transparent;
+            pointer-events: none
+        }
+        #topbar {
+            position: fixed;
+            z-index: 3;
+            top: max(10px, env(safe-area-inset-top));
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none
+        }
+        .brand,
+        .actions {
+            pointer-events: auto
+        }
+        .brand {
+            padding: 9px 11px;
+            border: 1px solid var(--line);
+            border-radius: 13px;
+            background: linear-gradient(180deg, rgba(10, 18, 35, .78), rgba(6, 11, 23, .56));
+            backdrop-filter: blur(14px);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, .25)
+        }
+        .title {
+            font-weight: 850;
+            letter-spacing: .12em;
+            font-size: 13px
+        }
+        .title b {
+            color: var(--accent)
+        }
+        .stats {
+            display: flex;
+            gap: 10px;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 11px;
+            letter-spacing: .04em
+        }
+        .stats strong {
+            color: #d9efff;
+            font-weight: 750
+        }
+        .actions {
+            display: flex;
+            gap: 7px
+        }
+        .actions button {
+            width: 38px;
+            padding: 0;
+            font-size: 16px;
+            backdrop-filter: blur(12px)
+        }
+        #panel {
+            position: fixed;
+            z-index: 4;
+            left: 50%;
+            bottom: max(12px, env(safe-area-inset-bottom));
+            transform: translateX(-50%);
+            width: min(960px, calc(100% - 24px));
+            padding: 10px;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: var(--glass);
+            backdrop-filter: blur(18px);
+            box-shadow: 0 18px 60px rgba(0, 0, 0, .35);
+            transition: transform .2s, opacity .2s
+        }
+        #panel.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, calc(100% + 28px))
+        }
+        .scenario-bar {
+            display: grid;
+            grid-template-columns: auto minmax(210px, 360px);
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 9px;
+            padding-bottom: 9px;
+            border-bottom: 1px solid var(--line)
+        }
+        .scenario-bar label {
+            color: var(--muted);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            white-space: nowrap
+        }
+        .scenario-bar select {
+            height: 36px
+        }
+        .controls {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr 1fr 1fr 1fr auto;
+            gap: 9px;
+            align-items: end
+        }
+        .control {
+            min-width: 0
+        }
+        .control label {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            margin: 0 2px 5px
+        }
+        .control output {
+            color: #dff7ff
+        }
+        select {
+            width: 100%;
+            height: 36px;
+            padding: 0 9px;
+            outline: none
+        }
+        input[type=range] {
+            width: 100%;
+            height: 18px;
+            margin: 8px 0 0;
+            accent-color: #71dcf6
+        }
+        .toggles {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap
+        }
+        .toggles button {
+            min-width: 42px;
+            padding: 0 9px
+        }
+        #sliceControl {
+            display: none
+        }
+        .slice-on #sliceControl {
+            display: block
+        }
+        #rulesRow {
+            display: none;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--line);
+            grid-template-columns: auto 1fr;
+            gap: 12px;
+            align-items: center
+        }
+        #panel.rules-open #rulesRow {
+            display: grid
+        }
+        #matrix {
+            display: grid;
+            gap: 4px;
+            justify-content: start;
+            touch-action: none;
+            align-items: center
+        }
+        .matrix-cell {
+            width: 28px;
+            height: 28px;
+            border: 0;
+            border-radius: 6px;
+            padding: 0;
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08);
+            min-height: 0
+        }
+        .matrix-head,
+        .matrix-side,
+        .matrix-corner {
+            display: grid;
+            place-items: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .04em;
+            border: 1px solid rgba(255, 255, 255, .10);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .04)
+        }
+        .matrix-head,
+        .matrix-side {
+            color: #08111f;
+            text-shadow: 0 1px 0 rgba(255, 255, 255, .18)
+        }
+        .matrix-corner {
+            border-style: dashed;
+            color: var(--muted);
+            background: rgba(255, 255, 255, .03);
+            font-size: 9px
+        }
+        .rules-help {
+            color: var(--muted);
+            max-width: 420px;
+            font-size: 12px
+        }
+        .rules-help b {
+            color: #eef8ff
+        }
+        .rules-buttons {
+            display: flex;
+            gap: 7px;
+            margin-top: 8px;
+            flex-wrap: wrap
+        }
+        .rules-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin: 10px 0 2px
+        }
+        .legend-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 8px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, .08);
+            background: rgba(255, 255, 255, .03);
+            color: #d9efff;
+            font-size: 11px
+        }
+        .legend-chip i {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, .12) inset
+        }
+        #hint {
+            position: fixed;
+            z-index: 2;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            padding: 9px 12px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: rgba(5, 9, 20, .68);
+            color: #c8d7e6;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .35s;
+            text-align: center;
+            backdrop-filter: blur(10px)
+        }
+        #hint.show {
+            opacity: 1
+        }
+        #help {
+            position: fixed;
+            z-index: 10;
+            inset: 0;
+            display: none;
+            place-items: center;
+            padding: 20px;
+            background: rgba(2, 5, 12, .72);
+            backdrop-filter: blur(8px)
+        }
+        #help.open {
+            display: grid
+        }
+        .help-card {
+            width: min(540px, 100%);
+            padding: 20px;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            background: #0a1222;
+            box-shadow: 0 30px 100px rgba(0, 0, 0, .55)
+        }
+        .help-card h2 {
+            margin: 0 0 8px;
+            font-size: 22px
+        }
+        .help-card p {
+            color: #aabbd0;
+            margin: 8px 0
+        }
+        .help-card strong {
+            color: #ecf8ff
+        }
+        .help-card .close {
+            width: 100%;
+            margin-top: 10px
+        }
+        .key {
+            display: inline-grid;
+            place-items: center;
+            min-width: 24px;
+            height: 22px;
+            padding: 0 6px;
+            border: 1px solid var(--line);
+            border-radius: 6px;
+            background: #101b2e;
+            color: #dff5ff;
+            font-size: 11px
+        }
+        @media(max-width:760px) {
+            .brand {
+                padding: 8px 9px
+            }
+            .stats {
+                gap: 7px
+            }
+            .actions button {
+                width: 36px
+            }
+            #panel {
+                bottom: max(8px, env(safe-area-inset-bottom));
+                padding: 9px
+            }
+            .scenario-bar {
+                grid-template-columns: 1fr;
+                margin-bottom: 8px;
+                padding-bottom: 8px;
+                gap: 5px
+            }
+            .controls {
+                grid-template-columns: 1fr 1fr 1fr;
+                gap: 8px
+            }
+            .control:nth-child(3),
+            .control:nth-child(5) {
+                display: none
+            }
+            .toggles {
+                grid-column: span 2;
+                justify-content: flex-end
+            }
+            #rulesRow {
+                grid-template-columns: 1fr
+            }
+            .matrix-cell,
+            .matrix-head,
+            .matrix-side,
+            .matrix-corner {
+                width: min(9vw, 30px);
+                height: min(9vw, 30px)
+            }
+        }
+        @media(max-width:430px) {
+            .title {
+                font-size: 11px
+            }
+            .stats span:nth-child(3) {
+                display: none
+            }
+            .controls {
+                grid-template-columns: 1fr 1fr
+            }
+            .toggles {
+                grid-column: span 2
+            }
+            .control:nth-child(3) {
+                display: none
+            }
+        }
+    </style>
 </head>
 <body>
-<canvas id="world" aria-label="Four-dimensional particle life simulation"></canvas>
-<canvas id="particleLayer" aria-hidden="true"></canvas>
-<div id="topbar">
-  <div class="brand">
-    <div class="title">PARTICLE LIFE <b>// 4D</b></div>
-    <div class="stats"><span><strong id="fps">60</strong> FPS</span><span><strong id="countStat">0</strong> particles</span><span><strong>24⁴</strong> map</span></div>
-  </div>
-  <div class="actions">
-    <button id="pauseBtn" title="Pause / resume (Space)">Ⅱ</button>
-    <button id="randomBtn" title="New laws (R)">⟳</button>
-    <button id="helpBtn" title="How this works">?</button>
-    <button id="panelBtn" title="Show / hide controls (H)">⌄</button>
-  </div>
-</div>
-
-<div id="panel">
-  <div class="scenario-bar">
-    <label for="scenario">Realistic scenario</label>
-    <select id="scenario" title="Physics-inspired scenarios using the full 4D particle solver"><option value="custom">Custom / keep current</option><option value="plasma">Ionic plasma</option><option value="phase">Oil–water separation</option><option value="crystal">Crystal nucleation</option><option value="disk">Accretion disk</option><option value="tissue">Cell sorting</option></select>
-  </div>
-  <div class="controls">
-    <div class="control"><label>Life law</label><select id="preset"><option value="custom">Scenario-controlled</option><option value="coral" selected>Coral colonies</option><option value="hunters">Hyper hunters</option><option value="cells">Cell membranes</option><option value="symmetry">Symbiosis</option><option value="chaos">Pure chaos</option></select></div>
-    <div class="control"><label>Particles <output id="countOut">5000</output></label><input id="count" type="range" min="200" max="30000" step="100" value="5000"></div>
-    <div class="control"><label>Radius <output id="radiusOut">5.80</output></label><input id="radius" type="range" min="3.4" max="7.2" step="0.1" value="5.8"></div>
-    <div class="control"><label>Motion <output id="speedOut">1.0×</output></label><input id="speed" type="range" min="0.1" max="20" step="0.1" value="1" list="speedTicks"><datalist id="speedTicks"><option value="0.1"></option><option value="1"></option><option value="5"></option><option value="10"></option><option value="15"></option><option value="20"></option></datalist></div>
-    <div class="control" id="sliceControl"><label>W slice <output id="sliceOut">0.00</output></label><input id="slice" type="range" min="-12" max="12" step="0.2" value="0"></div>
-    <div class="toggles">
-      <button id="viewBtn" title="Switch between full projection and a moving W hyperslice">4D</button>
-      <button id="dragBtn" title="Drag rotates XYZ; switch to rotate through W">XYZ</button>
-      <button id="cubeBtn" class="active" title="4D hypercube reference">□⁴</button>
-      <button id="rulesBtn" title="Edit attraction matrix">Rules</button>
+    <canvas id="world" aria-label="Four-dimensional particle life simulation"></canvas>
+    <canvas id="particleLayer" aria-hidden="true"></canvas>
+    <div id="topbar">
+        <div class="brand">
+            <div class="title">PARTICLE LIFE <b>// 4D</b></div>
+            <div class="stats"><span><strong id="fps">60</strong> FPS</span><span><strong id="countStat">0</strong> particles</span><span><strong>24⁴</strong> map</span></div>
+        </div>
+        <div class="actions">
+            <button id="pauseBtn" title="Pause / resume (Space)">Ⅱ</button>
+            <button id="randomBtn" title="New laws (R)">⟳</button>
+            <button id="helpBtn" title="How this works">?</button>
+            <button id="panelBtn" title="Show / hide controls (H)">⌄</button>
+        </div>
     </div>
-  </div>
-  <div id="rulesRow">
-    <div id="matrix" aria-label="Attraction matrix"></div>
-    <div class="rules-help"><b>Attraction matrix.</b> Rows react to columns. The row color is the species doing the reacting, and the column color is the species it reacts to. Cool cyan means attraction; warm red means repulsion. Click or drag cells to cycle their force.<div class="rules-legend" id="rulesLegend"></div><div class="rules-buttons"><button id="mutateBtn">Mutate gently</button><button id="invertBtn">Invert forces</button></div></div>
-  </div>
-</div>
 
-<div id="hint"></div>
-<div id="help">
-  <div class="help-card">
-    <h2>Actual 4D particle life</h2>
-    <p>Every particle has position and velocity <strong>(x, y, z, w)</strong>. Forces use true 4D distance <strong>√(Δx² + Δy² + Δz² + Δw²)</strong>, not a visual trick. The simulation wraps and rotates in all four axes, then projects 4D → 3D → your screen.</p>
-    <p>The map spans <strong>24 × 24 × 24 × 24</strong>. Its side length is 10× the original, which makes the total 4D hypervolume <strong>10,000× larger</strong>.</p>
-    <p><strong>Realistic scenarios</strong> are physics-inspired initial conditions and interaction laws—not laboratory-accurate molecular simulations. They still use the same true 4D positions, velocities, distances and forces.</p>
-    <p><strong>Drag</strong> to rotate. Tap <strong>XYZ</strong> to switch the drag into XW/YW rotation. Scroll or pinch to zoom. <strong>4D</strong> changes to a W hyperslice so you can scan through the fourth dimension.</p>
-    <p><span class="key">Space</span> pause &nbsp; <span class="key">R</span> new laws &nbsp; <span class="key">M</span> mutate &nbsp; <span class="key">H</span> controls</p>
-    <button class="close" id="closeHelp">Enter the hypervolume</button>
-  </div>
-</div>
+    <div id="panel">
+        <div class="scenario-bar">
+            <label for="scenario">Realistic scenario</label>
+            <select id="scenario" title="Physics-inspired scenarios using the full 4D particle solver"><option value="custom">Custom / keep current</option><option value="plasma">Ionic plasma</option><option value="phase">Oil–water separation</option><option value="crystal">Crystal nucleation</option><option value="disk">Accretion disk</option><option value="tissue">Cell sorting</option></select>
+        </div>
+        <div class="controls">
+            <div class="control"><label>Life law</label><select id="preset"><option value="custom">Scenario-controlled</option><option value="coral" selected>Coral colonies</option><option value="hunters">Hyper hunters</option><option value="cells">Cell membranes</option><option value="symmetry">Symbiosis</option><option value="chaos">Pure chaos</option></select></div>
+            <div class="control"><label>Particles <output id="countOut">5000</output></label><input id="count" type="range" min="200" max="100000" step="100" value="5000"></div>
+            <div class="control"><label>Radius <output id="radiusOut">5.80</output></label><input id="radius" type="range" min="3.4" max="7.2" step="0.1" value="5.8"></div>
+            <div class="control"><label>Motion <output id="speedOut">1.0×</output></label><input id="speed" type="range" min="0.1" max="20" step="0.1" value="1" list="speedTicks"><datalist id="speedTicks"><option value="0.1"></option><option value="1"></option><option value="5"></option><option value="10"></option><option value="15"></option><option value="20"></option></datalist></div>
+            <div class="control" id="sliceControl"><label>W slice <output id="sliceOut">0.00</output></label><input id="slice" type="range" min="-12" max="12" step="0.2" value="0"></div>
+            <div class="toggles">
+                <button id="viewBtn" title="Switch between full projection and a moving W hyperslice">4D</button>
+                <button id="dragBtn" title="Drag rotates XYZ; switch to rotate through W">XYZ</button>
+                <button id="cubeBtn" class="active" title="4D hypercube reference">□⁴</button>
+                <button id="rulesBtn" title="Edit attraction matrix">Rules</button>
+            </div>
+        </div>
+        <div id="rulesRow">
+            <div id="matrix" aria-label="Attraction matrix"></div>
+            <div class="rules-help"><b>Attraction matrix.</b> Rows react to columns. The row color is the species doing the reacting, and the column color is the species it reacts to. Cool cyan means attraction; warm red means repulsion. Click or drag cells to cycle their force.<div class="rules-legend" id="rulesLegend"></div><div class="rules-buttons"><button id="mutateBtn">Mutate gently</button><button id="invertBtn">Invert forces</button></div></div>
+        </div>
+    </div>
 
-<script>
-'use strict';
-(() => {
-  const canvas = document.getElementById('world');
-  const particleCanvas = document.getElementById('particleLayer');
-  const ctx = canvas.getContext('2d', {alpha:true});
-  const $ = id => document.getElementById(id);
-  const ui = {
-    fps:$('fps'), countStat:$('countStat'), count:$('count'), countOut:$('countOut'), radius:$('radius'), radiusOut:$('radiusOut'),
-    speed:$('speed'), speedOut:$('speedOut'), preset:$('preset'), scenario:$('scenario'), slice:$('slice'), sliceOut:$('sliceOut'), panel:$('panel'),
-    matrix:$('matrix'), pause:$('pauseBtn'), view:$('viewBtn'), drag:$('dragBtn'), cube:$('cubeBtn'), rules:$('rulesBtn'),
-    hint:$('hint'), help:$('help'), rulesLegend:$('rulesLegend')
-  };
+    <div id="hint"></div>
+    <div id="help">
+        <div class="help-card">
+            <h2>Actual 4D particle life</h2>
+            <p>Every particle has position and velocity <strong>(x, y, z, w)</strong>. Forces use true 4D distance <strong>√(Δx² + Δy² + Δz² + Δw²)</strong>, not a visual trick. The simulation wraps and rotates in all four axes, then projects 4D → 3D → your screen.</p>
+            <p>The map spans <strong>24 × 24 × 24 × 24</strong>. Its side length is 10× the original, which makes the total 4D hypervolume <strong>10,000× larger</strong>.</p>
+            <p><strong>Realistic scenarios</strong> are physics-inspired initial conditions and interaction laws—not laboratory-accurate molecular simulations. They still use the same true 4D positions, velocities, distances and forces.</p>
+            <p><strong>Drag</strong> to rotate. Tap <strong>XYZ</strong> to switch the drag into XW/YW rotation. Scroll or pinch to zoom. <strong>4D</strong> changes to a W hyperslice so you can scan through the fourth dimension.</p>
+            <p><span class="key">Space</span> pause &nbsp; <span class="key">R</span> new laws &nbsp; <span class="key">M</span> mutate &nbsp; <span class="key">H</span> controls</p>
+            <button class="close" id="closeHelp">Enter the hypervolume</button>
+        </div>
+    </div>
 
-  const TAU=Math.PI*2, WORLD=24, HALF=12, GRID=8, GRID_TOTAL=4096, GRID_CELL=3, SPECIES=6, MAX_N=30000;
-  const palette=['#69e8ff','#ff6b91','#ffd166','#80ff9f','#b89cff','#ff9f5b','#65a8ff','#f47cff'];
-  const rgbPalette=palette.map(hex=>{const v=parseInt(hex.slice(1),16);return [(v>>16&255)/255,(v>>8&255)/255,(v&255)/255];});
-  const colorNames=['Cyan','Rose','Gold','Mint','Violet','Orange','Blue','Magenta'];
-  const isMobile=matchMedia('(pointer:coarse)').matches||innerWidth<700;
-  if(isMobile){ui.count.value='2500';ui.count.max='30000';}else{ui.count.value='5000';ui.count.max='30000';}
+    <script>
+        'use strict';
+        (() => {
+            const canvas = document.getElementById('world');
+            const particleCanvas = document.getElementById('particleLayer');
+            const ctx = canvas.getContext('2d', { alpha: true });
+            const $ = id => document.getElementById(id);
+            const ui = {
+                fps: $('fps'),
+                countStat: $('countStat'),
+                count: $('count'),
+                countOut: $('countOut'),
+                radius: $('radius'),
+                radiusOut: $('radiusOut'),
+                speed: $('speed'),
+                speedOut: $('speedOut'),
+                preset: $('preset'),
+                scenario: $('scenario'),
+                slice: $('slice'),
+                sliceOut: $('sliceOut'),
+                panel: $('panel'),
+                matrix: $('matrix'),
+                pause: $('pauseBtn'),
+                view: $('viewBtn'),
+                drag: $('dragBtn'),
+                cube: $('cubeBtn'),
+                rules: $('rulesBtn'),
+                hint: $('hint'),
+                help: $('help'),
+                rulesLegend: $('rulesLegend')
+            };
 
-  let W=0,H=0,DPR=1,centerX=0,centerY=0,viewScale=1;
-  let n=+ui.count.value,radius=+ui.radius.value,speed=+ui.speed.value,sliceW=0;
-  let pos,prevPos,vel,acc,type,projectedX,projectedY,projectedSize,projectedAlpha,bucketNext;
-  let matrix=new Float32Array(SPECIES*SPECIES),bucketHead=new Int32Array(32);
-  let running=true,showCube=true,sliceMode=false,wDrag=false,autoSpin=true,renderDirty=true,activeScenario='custom';
-  let lastTime=performance.now(),fpsSmooth=60,statClock=0,accumulator=0;
-  const fixedDt=1/60, fixedDrag=Math.exp(-2.15/60);
-  const angles={xy:.10,xz:-.30,xw:.38,yz:.22,yw:-.18,zw:.12};
-  const spin={xy:.015,xz:.025,xw:.105,yz:-.018,yw:.073,zw:-.047};
-  const cameraTrig=new Float64Array(12);
+            const TAU = Math.PI * 2,
+                WORLD = 24,
+                HALF = 12,
+                GRID = 8,
+                GRID_TOTAL = 4096,
+                GRID_CELL = 3,
+                SPECIES = 6,
+                MAX_N = 100000,
+                WASM_MAX_N = 30000,
+                HALF_WORLD = WORLD * 0.5;
+            const palette = ['#69e8ff', '#ff6b91', '#ffd166', '#80ff9f', '#b89cff', '#ff9f5b', '#65a8ff', '#f47cff'];
+            const colorNames = ['Cyan', 'Rose', 'Gold', 'Mint', 'Violet', 'Orange', 'Blue', 'Magenta'];
+            const isMobile = matchMedia('(pointer:coarse)').matches || innerWidth < 700;
+            if (isMobile) { ui.count.value = '2500';
+                ui.count.max = String(MAX_N); } else { ui.count.value = '5000';
+                ui.count.max = String(MAX_N); }
 
-  // Exact JavaScript compatibility solver. The normal path uses the faster worker/WASM core.
-  const gridHead=new Int32Array(GRID_TOTAL),activeCells=new Int32Array(GRID_TOTAL);
-  let gridNext=new Int32Array(0),activeCount=0,neighborOffsets=new Int8Array(0);
-  gridHead.fill(-1);
+            let W = 0,
+                H = 0,
+                DPR = 1,
+                centerX = 0,
+                centerY = 0,
+                viewScale = 1;
+            let n = +ui.count.value,
+                radius = +ui.radius.value,
+                speed = +ui.speed.value,
+                sliceW = 0;
+            let pos, prevPos, vel, acc, type, projectedX, projectedY, projectedSize, projectedAlpha, bucketNext;
+            let matrix = new Float32Array(SPECIES * SPECIES),
+                bucketHead = new Int32Array(32);
+            let running = true,
+                showCube = true,
+                sliceMode = false,
+                wDrag = false,
+                autoSpin = true,
+                renderDirty = true,
+                activeScenario = 'custom';
+            let lastTime = performance.now(),
+                statClock = 0;
+            const angles = { xy: .10, xz: -.30, xw: .38, yz: .22, yw: -.18, zw: .12 };
+            const spin = { xy: .015, xz: .025, xw: .105, yz: -.018, yw: .073, zw: -.047 };
+            const cameraTrig = new Float64Array(12);
 
-  // Worker state.
-  let physicsWorker=null,physicsWorkerURL='',workerReady=false,workerMode=false,workerGeneration=0;
-  let mainWasmMode=false,mainWasmEx=null,mainWasmMemory=null,mainWasmPos=null,mainWasmVel=null,mainWasmAcc=null,mainWasmTypes=null,mainWasmLaws=null;
-  let snapshotStart=performance.now(),snapshotInterval=16.667,posWorkerOwned=false,prevWorkerOwned=false;
-  let workerSimTime=0,workerPhysicsSteps=0,workerAppliedSpeed=speed,lastRenderAt=0,renderFrames=0,renderFpsClock=performance.now();
-  const PHYSICS_WASM_SIMD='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';
-  const PHYSICS_WASM_SCALAR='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';
+            const gridHead = new Int32Array(GRID_TOTAL),
+                activeCells = new Int32Array(GRID_TOTAL);
+            let gridNext = new Int32Array(0),
+                activeCount = 0,
+                neighborOffsets = new Int8Array(0);
+            gridHead.fill(-1);
 
-  // WebGL point renderer state.
-  let gl=null,gpuProgram=null,gpuEnabled=false,gpuCapacity=0,gpuData=new Float32Array(0),gpuPointMax=64;
-  let gpuBuffers=[],gpuBufferIndex=0,gpuLoc=null;
+            // Worker state.
+            let physicsWorker = null,
+                physicsWorkerURL = '',
+                workerReady = false,
+                workerMode = false,
+                workerGeneration = 0;
+            let mainWasmMode = false,
+                mainWasmEx = null,
+                mainWasmMemory = null,
+                mainWasmPos = null,
+                mainWasmVel = null,
+                mainWasmAcc = null,
+                mainWasmTypes = null,
+                mainWasmLaws = null;
+            let snapshotStart = performance.now(),
+                snapshotInterval = 16.667,
+                posWorkerOwned = false,
+                prevWorkerOwned = false;
+            let workerSimTime = 0,
+                workerPhysicsSteps = 0,
+                workerAppliedSpeed = speed,
+                lastRenderAt = 0,
+                renderFrames = 0,
+                renderFpsClock = performance.now();
+            const PHYSICS_WASM_SIMD =
+                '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';
+            const PHYSICS_WASM_SCALAR =
+                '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';
 
-  function physicsWorkerBootstrap(){
-    'use strict';
-    const MAX_N=30000,WORLD=24,HALF=12,GRID=8,GRID_TOTAL=4096,CELL=WORLD/GRID,SPECIES=6;
-    const head=new Int32Array(GRID_TOTAL),next=new Int32Array(MAX_N);
-    let count=0,radius=5.8,speed=1,paused=false,generation=0,timer=0,pool=[];
-    let pos=new Float32Array(0),vel=new Float32Array(0),types=new Uint8Array(0),laws=new Float32Array(36),acc=new Float32Array(0);
-    let lastPhysicsWall=performance.now(),lastSnapshot=lastPhysicsWall,simTime=0,physicsSteps=0,snapshotHz=30;
-    let seed=0x9e3779b9;
-    const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-    function copyArray(buffer,Ctor,length){return new Ctor(buffer,0,length).slice();}
-    function hash32(x){x|=0;x^=x>>>16;x=Math.imul(x,0x7feb352d);x^=x>>>15;x=Math.imul(x,0x846ca68b);return (x^(x>>>16))>>>0;}
-    function cellCoord(v){let c=((v+HALF)/CELL)|0;return c<0?0:c>=GRID?GRID-1:c;}
-    function cellIndex(a,b,c,d){return (((a*GRID+b)*GRID+c)*GRID+d);}
-    function buildGrid(){
-      head.fill(-1);
-      for(let i=0;i<count;i++){
-        const o=i*4,key=cellIndex(cellCoord(pos[o]),cellCoord(pos[o+1]),cellCoord(pos[o+2]),cellCoord(pos[o+3]));
-        next[i]=head[key];head[key]=i;
-      }
-    }
-    function interact(i,j,forceGain){
-      if(i===j)return;
-      const oi=i*4,oj=j*4;
-      let dx=pos[oj]-pos[oi],dy=pos[oj+1]-pos[oi+1],dz=pos[oj+2]-pos[oi+2],dw=pos[oj+3]-pos[oi+3];
-      if(dx>HALF)dx-=WORLD;else if(dx<-HALF)dx+=WORLD;
-      if(dy>HALF)dy-=WORLD;else if(dy<-HALF)dy+=WORLD;
-      if(dz>HALF)dz-=WORLD;else if(dz<-HALF)dz+=WORLD;
-      if(dw>HALF)dw-=WORLD;else if(dw<-HALF)dw+=WORLD;
-      let d2=dx*dx+dy*dy+dz*dz+dw*dw;
-      const r2=radius*radius;if(d2>=r2)return;
-      if(d2<1e-10){
-        const h=hash32((i+1)^Math.imul(j+1,0x9e3779b1)^physicsSteps);
-        dx=(h&1)?.001:-.001;dy=(h&2)?.0012:-.0012;dz=(h&4)?.0014:-.0014;dw=(h&8)?.0016:-.0016;
-        d2=dx*dx+dy*dy+dz*dz+dw*dw;
-      }
-      const dist=Math.sqrt(d2),rr=dist/radius,inv=1/dist;
-      let fi,fj;
-      if(dist<.16){const core=(.16-dist)/.16;fi=fj=-1-4*core;}
-      else if(rr<.28){fi=fj=rr/.28-1;}
-      else{
-        const envelope=1-Math.abs(2*rr-1.28)/.72,ti=types[i],tj=types[j];
-        fi=laws[ti*SPECIES+tj]*envelope;fj=laws[tj*SPECIES+ti]*envelope;
-      }
-      const ai=fi*forceGain*inv,aj=fj*forceGain*inv;
-      acc[oi]+=dx*ai;acc[oi+1]+=dy*ai;acc[oi+2]+=dz*ai;acc[oi+3]+=dw*ai;
-      acc[oj]-=dx*aj;acc[oj+1]-=dy*aj;acc[oj+2]-=dz*aj;acc[oj+3]-=dw*aj;
-    }
-    function sampledForces(){
-      acc.fill(0);buildGrid();
-      // A fixed total pair budget prevents particle count from stealing simulation time.
-      const targetChecks=260000;
-      const samples=clamp((targetChecks/Math.max(1,count))|0,4,32);
-      const range=Math.max(1,Math.min(3,Math.ceil(radius/CELL)));
-      const span=range*2+1;
-      const forceGain=5.2*(24/Math.max(4,samples));
-      for(let i=0;i<count;i++){
-        const oi=i*4,ca=cellCoord(pos[oi]),cb=cellCoord(pos[oi+1]),cc=cellCoord(pos[oi+2]),cd=cellCoord(pos[oi+3]);
-        // Always test a few same-cell neighbors so exact overlaps cannot remain glued.
-        let j=head[cellIndex(ca,cb,cc,cd)],local=0;
-        while(j!==-1&&local<3){if(j!==i)interact(i,j,forceGain*.4);j=next[j];local++;}
-        let accepted=0,attempts=0;
-        while(accepted<samples&&attempts<samples*3){
-          const h=hash32(i^Math.imul(physicsSteps+1,0x85ebca6b)^Math.imul(attempts+1,0xc2b2ae35)^seed);
-          let a=ca+((h%span)-range),b=cb+((((h>>>5)%span)-range)),c=cc+((((h>>>10)%span)-range)),d=cd+((((h>>>15)%span)-range));
-          a=(a+GRID)%GRID;b=(b+GRID)%GRID;c=(c+GRID)%GRID;d=(d+GRID)%GRID;
-          let pick=head[cellIndex(a,b,c,d)];
-          if(pick!==-1){let skip=(h>>>20)&3;while(skip--&&next[pick]!==-1)pick=next[pick];if(pick!==i){interact(i,pick,forceGain);accepted++;}}
-          attempts++;
-        }
-      }
-      seed=hash32(seed+0x9e3779b9);
-    }
-    function integrate(dt){
-      const drag=Math.exp(-2.15*dt),maxV=7.2,maxV2=maxV*maxV;
-      for(let i=0;i<count;i++){
-        const o=i*4;
-        let vx=(vel[o]+acc[o]*dt)*drag,vy=(vel[o+1]+acc[o+1]*dt)*drag,vz=(vel[o+2]+acc[o+2]*dt)*drag,vw=(vel[o+3]+acc[o+3]*dt)*drag;
-        const m2=vx*vx+vy*vy+vz*vz+vw*vw;if(m2>maxV2){const q=maxV/Math.sqrt(m2);vx*=q;vy*=q;vz*=q;vw*=q;}
-        vel[o]=vx;vel[o+1]=vy;vel[o+2]=vz;vel[o+3]=vw;
-        let x=pos[o]+vx*dt,y=pos[o+1]+vy*dt,z=pos[o+2]+vz*dt,w=pos[o+3]+vw*dt;
-        x=((x+HALF)%WORLD+WORLD)%WORLD-HALF;y=((y+HALF)%WORLD+WORLD)%WORLD-HALF;z=((z+HALF)%WORLD+WORLD)%WORLD-HALF;w=((w+HALF)%WORLD+WORLD)%WORLD-HALF;
-        pos[o]=x;pos[o+1]=y;pos[o+2]=z;pos[o+3]=w;
-      }
-    }
-    function renderRate(){
-      let hz=count<=5000?30:count<=12000?20:count<=20000?12:8;
-      if(speed>=10)hz=Math.min(hz,8);else if(speed>=5)hz=Math.min(hz,12);
-      return hz;
-    }
-    function sendSnapshot(now){
-      const needed=count*16;let buffer=pool.pop();if(!buffer||buffer.byteLength!==needed)buffer=new ArrayBuffer(needed);
-      new Float32Array(buffer).set(pos);
-      postMessage({type:'snapshot',buffer,interval:1000/snapshotHz,generation,simTime,physicsSteps,speed},[buffer]);lastSnapshot=now;
-    }
-    function schedule(delay=0){clearTimeout(timer);if(!paused&&count>0)timer=setTimeout(tick,delay);}
-    function tick(){
-      if(paused||count<=0)return;
-      const start=performance.now();
-      // Authoritative real-time clock: simulated time = real elapsed time × slider.
-      // Particle count may reduce force precision/FPS, never this time multiplier.
-      const realDt=Math.max(0,(start-lastPhysicsWall)/1000);lastPhysicsWall=start;
-      const simDt=realDt*speed;
-      if(simDt>0){sampledForces();integrate(simDt);simTime+=simDt;physicsSteps++;}
-      const end=performance.now();snapshotHz=renderRate();if(end-lastSnapshot>=1000/snapshotHz)sendSnapshot(end);
-      // Cap cheap cases near 60 force refreshes/s; overloaded cases continue immediately.
-      schedule(Math.max(0,16.667-(end-start)));
-    }
-    onmessage=e=>{
-      const m=e.data;
-      if(m.type==='reset'){
-        generation=m.generation|0;count=clamp(m.count|0,0,MAX_N);radius=+m.radius;speed=clamp(+m.speed||1,.1,20);paused=!!m.paused;
-        pos=copyArray(m.positions,Float32Array,count*4);vel=copyArray(m.velocities,Float32Array,count*4);types=copyArray(m.types,Uint8Array,count);laws=copyArray(m.laws,Float32Array,36);acc=new Float32Array(count*4);
-        pool.length=0;simTime=0;physicsSteps=0;lastPhysicsWall=performance.now();lastSnapshot=lastPhysicsWall;snapshotHz=renderRate();
-        sendSnapshot(lastPhysicsWall);postMessage({type:'speedAck',value:speed,simTime});schedule(0);
-      }else if(m.type==='radius'){radius=+m.value;}
-      else if(m.type==='speed'){
-        speed=clamp(+m.value||.1,.1,20);lastPhysicsWall=performance.now();postMessage({type:'speedAck',value:speed,simTime});schedule(0);
-      }else if(m.type==='pause'){
-        paused=!!m.value;lastPhysicsWall=performance.now();if(!paused)schedule(0);
-      }else if(m.type==='laws'){laws=copyArray(m.buffer,Float32Array,36);}
-      else if(m.type==='recycle'&&m.buffer&&pool.length<3){pool.push(m.buffer);}
-      else if(m.type==='debug'){postMessage({type:'debug',speed,simTime,physicsSteps,count,snapshotHz});}
-    };
-    postMessage({type:'ready',simd:false,sampled:true});
-  }
+            // WebGL state.
+            let gl = null,
+                gpuProgram = null,
+                gpuEnabled = false,
+                gpuCapacity = 0,
+                gpuData = new Float32Array(0),
+                gpuPointMax = 64;
+            let gpuBuffers = [],
+                gpuBufferIndex = 0,
+                gpuLoc = null;
 
-  function decodeWasmBase64(b64){const raw=atob(b64),out=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)out[i]=raw.charCodeAt(i);return out;}
-  function initMainWasm(){
-    try{
-      let instance;try{instance=new WebAssembly.Instance(new WebAssembly.Module(decodeWasmBase64(PHYSICS_WASM_SIMD)),{});}catch(_){instance=new WebAssembly.Instance(new WebAssembly.Module(decodeWasmBase64(PHYSICS_WASM_SCALAR)),{});}
-      mainWasmEx=instance.exports;mainWasmMemory=mainWasmEx.memory;mainWasmEx.init_engine();
-      mainWasmPos=new Float32Array(mainWasmMemory.buffer,mainWasmEx.get_pos(),MAX_N*4);mainWasmVel=new Float32Array(mainWasmMemory.buffer,mainWasmEx.get_vel(),MAX_N*4);mainWasmAcc=new Float32Array(mainWasmMemory.buffer,mainWasmEx.get_acc(),MAX_N*4);mainWasmTypes=new Uint8Array(mainWasmMemory.buffer,mainWasmEx.get_types(),MAX_N);mainWasmLaws=new Float32Array(mainWasmMemory.buffer,mainWasmEx.get_laws(),64);mainWasmMode=true;resetMainWasm();return true;
-    }catch(error){console.warn('Main-thread WASM unavailable.',error);mainWasmMode=false;return false;}
-  }
-  function resetMainWasm(){
-    if(!mainWasmMode||!mainWasmEx||!pos)return;const sourcePos=pos,sourceVel=vel,sourceTypes=type;mainWasmEx.configure(n,radius);mainWasmPos.set(sourcePos.subarray(0,n*4),0);mainWasmVel.set(sourceVel.subarray(0,n*4),0);mainWasmTypes.set(sourceTypes.subarray(0,n),0);mainWasmLaws.set(matrix.subarray(0,36),0);pos=mainWasmPos.subarray(0,n*4);vel=mainWasmVel.subarray(0,n*4);acc=mainWasmAcc.subarray(0,n*4);prevPos=null;renderDirty=true;
-  }
-  function physicsMainWasm(dt){mainWasmEx.physics_step(dt,Math.exp(-2.15*dt));}
+            // ----- Worker bootstrap (optimized) -----
+            function physicsWorkerBootstrap() {
+                'use strict';
+                const MAX_N = 100000,
+                    WORLD = 24,
+                    HALF = 12,
+                    GRID = 8,
+                    GRID_TOTAL = 4096,
+                    CELL = WORLD / GRID,
+                    SPECIES = 6;
+                const head = new Int32Array(GRID_TOTAL),
+                    next = new Int32Array(MAX_N);
+                let count = 0,
+                    radius = 5.8,
+                    speed = 1,
+                    paused = false,
+                    generation = 0,
+                    timer = 0,
+                    pool = [];
+                let pos = new Float32Array(0),
+                    vel = new Float32Array(0),
+                    types = new Uint8Array(0),
+                    laws = new Float32Array(36),
+                    acc = new Float32Array(0);
+                let lastPhysicsWall = performance.now(),
+                    lastSnapshot = lastPhysicsWall,
+                    simTime = 0,
+                    physicsSteps = 0,
+                    snapshotHz = 30;
+                let seed = 0x9e3779b9;
+                const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
-  function createPhysicsWorker(){
-    try{
-      const source=`(${physicsWorkerBootstrap.toString()})();`;
-      physicsWorkerURL=URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
-      physicsWorker=new Worker(physicsWorkerURL);
-      physicsWorker.onmessage=handleWorkerMessage;
-      physicsWorker.onerror=()=>disableWorker('Physics worker failed');
-    }catch(error){disableWorker('Physics worker unavailable');}
-  }
+                function copyArray(buffer, Ctor, length) { return new Ctor(buffer, 0, length).slice(); }
 
-  function handleWorkerMessage(event){
-    const m=event.data;
-    if(m.type==='ready'){if(physicsWorkerURL){URL.revokeObjectURL(physicsWorkerURL);physicsWorkerURL='';}workerReady=true;workerMode=true;resetWorkerSimulation();flash(m.sampled?'Real-time physics active':(m.simd?'SIMD physics active':'WASM physics active'));return;}
-    if(m.type==='fatal'){disableWorker(m.message||'WASM physics failed');return;}
-    if(m.type==='speedAck'){const accepted=Math.max(.1,Math.min(20,+m.value||.1));workerAppliedSpeed=accepted;workerSimTime=+m.simTime||workerSimTime;ui.speedOut.value=accepted.toFixed(1)+'×';ui.speed.dataset.applied=accepted.toFixed(1);return;}
-    if(m.type==='debug'){workerAppliedSpeed=+m.speed||workerAppliedSpeed;workerSimTime=+m.simTime||0;workerPhysicsSteps=m.physicsSteps|0;return;}
-    if(m.type!=='snapshot'||!m.buffer)return;
-    if((m.generation|0)!==workerGeneration){physicsWorker?.postMessage({type:'recycle',buffer:m.buffer},[m.buffer]);return;}
-    const incoming=new Float32Array(m.buffer);
-    if(incoming.length!==n*4){physicsWorker?.postMessage({type:'recycle',buffer:m.buffer},[m.buffer]);return;}
-    if(prevWorkerOwned&&prevPos?.buffer?.byteLength)physicsWorker?.postMessage({type:'recycle',buffer:prevPos.buffer},[prevPos.buffer]);
-    prevPos=pos;prevWorkerOwned=posWorkerOwned;pos=incoming;posWorkerOwned=true;
-    snapshotStart=performance.now();snapshotInterval=Math.max(4,+m.interval||16.667);workerAppliedSpeed=+m.speed||workerAppliedSpeed;workerSimTime=+m.simTime||workerSimTime;workerPhysicsSteps=m.physicsSteps|0;renderDirty=true;
-  }
+                // Fast 32-bit hash
+                function hash32(x) {
+                    x |= 0;
+                    x ^= x >>> 16;
+                    x = Math.imul(x, 0x7feb352d) | 0;
+                    x ^= x >>> 15;
+                    x = Math.imul(x, 0x846ca68b) | 0;
+                    return (x ^ (x >>> 16)) >>> 0;
+                }
 
-  function disableWorker(reason){
-    if(physicsWorker){physicsWorker.terminate();physicsWorker=null;}if(physicsWorkerURL){URL.revokeObjectURL(physicsWorkerURL);physicsWorkerURL='';}
-    workerReady=false;workerMode=false;prevPos=null;posWorkerOwned=false;prevWorkerOwned=false;
-    if(!vel||vel.length!==n*4)vel=new Float32Array(n*4);else vel.fill(0);
-    if(!acc||acc.length!==n*4)acc=new Float32Array(n*4);
-    if(initMainWasm()){console.warn(reason+'; main-thread WASM fallback enabled.');flash('WASM compatibility physics active');}else{console.warn(reason+'; exact JavaScript fallback enabled.');flash('Compatibility physics active');}
-  }
+                function cellCoord(v) {
+                    let c = ((v + HALF) / CELL) | 0;
+                    return c < 0 ? 0 : c >= GRID ? GRID - 1 : c;
+                }
 
-  function resetWorkerSimulation(){
-    if(mainWasmMode&&!workerReady){resetMainWasm();return;}
-    if(!workerReady||!physicsWorker||!pos||!vel||!type)return;
-    prevPos=new Float32Array(pos);prevWorkerOwned=false;posWorkerOwned=false;snapshotStart=performance.now();
-    const generation=++workerGeneration,pb=pos.slice().buffer,vb=vel.slice().buffer,tb=type.slice().buffer,lb=matrix.slice(0,36).buffer;
-    physicsWorker.postMessage({type:'reset',generation,count:n,radius,speed,paused:!running,positions:pb,velocities:vb,types:tb,laws:lb},[pb,vb,tb,lb]);
-  }
-  function workerValue(kind,value){if(workerReady&&physicsWorker)physicsWorker.postMessage({type:kind,value});if(mainWasmMode&&kind==='radius')mainWasmEx.configure(n,+value);}
-  function syncWorkerLaws(){if(mainWasmMode&&mainWasmLaws)mainWasmLaws.set(matrix.subarray(0,36),0);if(!workerReady||!physicsWorker)return;const b=matrix.slice(0,36).buffer;physicsWorker.postMessage({type:'laws',buffer:b},[b]);}
+                function cellIndex(a, b, c, d) { return (((a * GRID + b) * GRID + c) * GRID + d); }
 
-  function compileShader(kind,source){const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const msg=gl.getShaderInfoLog(shader);gl.deleteShader(shader);throw new Error(msg);}return shader;}
-  function initGPU(){
-    try{
-      gl=particleCanvas.getContext('webgl2',{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'})||particleCanvas.getContext('webgl',{alpha:true,antialias:false,depth:false,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
-      if(!gl)throw new Error('WebGL unavailable');
-      const vs=compileShader(gl.VERTEX_SHADER,`attribute vec2 aPosition;attribute float aSize;attribute float aAlpha;attribute float aType;varying lowp float vAlpha;varying lowp vec3 vColor;vec3 colorFor(float t){if(t<.5)return vec3(.4118,.9098,1.0);if(t<1.5)return vec3(1.0,.4196,.5686);if(t<2.5)return vec3(1.0,.8196,.4);if(t<3.5)return vec3(.502,1.0,.6235);if(t<4.5)return vec3(.7216,.6118,1.0);if(t<5.5)return vec3(1.0,.6235,.3569);if(t<6.5)return vec3(.3961,.6588,1.0);return vec3(.9569,.4863,1.0);}void main(){gl_Position=vec4(aPosition,0.0,1.0);gl_PointSize=aSize;vAlpha=aAlpha;vColor=colorFor(aType);}`);
-      const fs=compileShader(gl.FRAGMENT_SHADER,`precision mediump float;varying lowp float vAlpha;varying lowp vec3 vColor;void main(){vec2 p=gl_PointCoord*2.0-1.0;float d=dot(p,p);if(d>1.0)discard;float edge=1.0-smoothstep(.78,1.0,d);gl_FragColor=vec4(vColor,vAlpha*edge);}`);
-      gpuProgram=gl.createProgram();gl.attachShader(gpuProgram,vs);gl.attachShader(gpuProgram,fs);gl.linkProgram(gpuProgram);gl.deleteShader(vs);gl.deleteShader(fs);if(!gl.getProgramParameter(gpuProgram,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(gpuProgram));
-      gpuLoc={position:gl.getAttribLocation(gpuProgram,'aPosition'),size:gl.getAttribLocation(gpuProgram,'aSize'),alpha:gl.getAttribLocation(gpuProgram,'aAlpha'),type:gl.getAttribLocation(gpuProgram,'aType')};
-      gl.useProgram(gpuProgram);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.clearColor(0,0,0,0);gpuPointMax=gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1]||64;
-      gpuBuffers=[gl.createBuffer(),gl.createBuffer(),gl.createBuffer()];gpuEnabled=true;particleCanvas.style.display='block';ensureGPUCapacity(n);
-    }catch(error){console.warn('GPU renderer unavailable; Canvas fallback active.',error);gpuEnabled=false;particleCanvas.style.display='none';gl=null;}
-  }
-  function bindGPUBuffer(buffer){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);const stride=20;gl.enableVertexAttribArray(gpuLoc.position);gl.vertexAttribPointer(gpuLoc.position,2,gl.FLOAT,false,stride,0);gl.enableVertexAttribArray(gpuLoc.size);gl.vertexAttribPointer(gpuLoc.size,1,gl.FLOAT,false,stride,8);gl.enableVertexAttribArray(gpuLoc.alpha);gl.vertexAttribPointer(gpuLoc.alpha,1,gl.FLOAT,false,stride,12);gl.enableVertexAttribArray(gpuLoc.type);gl.vertexAttribPointer(gpuLoc.type,1,gl.FLOAT,false,stride,16);}
-  function ensureGPUCapacity(count){if(!gpuEnabled||count<=gpuCapacity)return;gpuCapacity=Math.max(2048,count,Math.ceil(gpuCapacity*1.5));gpuData=new Float32Array(gpuCapacity*5);for(const buffer of gpuBuffers){gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,gpuData.byteLength,gl.STREAM_DRAW);}}
+                function buildGrid() {
+                    head.fill(-1);
+                    const p = pos,
+                        nxt = next;
+                    for (let i = 0; i < count; i++) {
+                        const o = i * 4,
+                            key = cellIndex(cellCoord(p[o]), cellCoord(p[o + 1]), cellCoord(p[o + 2]), cellCoord(p[o +
+                            3]));
+                        nxt[i] = head[key];
+                        head[key] = i;
+                    }
+                }
 
-  function resize(){
-    DPR=Math.min(devicePixelRatio||1,isMobile?1.25:1.6);W=innerWidth;H=innerHeight;
-    canvas.width=Math.round(W*DPR);canvas.height=Math.round(H*DPR);particleCanvas.width=canvas.width;particleCanvas.height=canvas.height;
-    canvas.style.width=particleCanvas.style.width=W+'px';canvas.style.height=particleCanvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0);
-    if(gpuEnabled)gl.viewport(0,0,particleCanvas.width,particleCanvas.height);
-    centerX=W*.5;centerY=H*.5;viewScale=Math.min(W,H)*(isMobile?.37:.40);renderDirty=true;
-  }
+                // Optimized interaction – local variables, fewer operations
+                function interact(i, j, forceGain) {
+                    if (i === j) return;
+                    const oi = i * 4,
+                        oj = j * 4;
+                    const p = pos,
+                        a = acc,
+                        r2 = radius * radius;
+                    let dx = p[oj] - p[oi],
+                        dy = p[oj + 1] - p[oi + 1],
+                        dz = p[oj + 2] - p[oi + 2],
+                        dw = p[oj + 3] - p[oi + 3];
+                    if (dx > HALF) dx -= WORLD;
+                    else if (dx < -HALF) dx += WORLD;
+                    if (dy > HALF) dy -= WORLD;
+                    else if (dy < -HALF) dy += WORLD;
+                    if (dz > HALF) dz -= WORLD;
+                    else if (dz < -HALF) dz += WORLD;
+                    if (dw > HALF) dw -= WORLD;
+                    else if (dw < -HALF) dw += WORLD;
+                    let d2 = dx * dx + dy * dy + dz * dz + dw * dw;
+                    if (d2 >= r2) return;
+                    if (d2 < 1e-10) {
+                        const h = hash32((i + 1) ^ Math.imul(j + 1, 0x9e3779b1) ^ physicsSteps);
+                        dx = (h & 1) ? .001 : -.001;
+                        dy = (h & 2) ? .0012 : -.0012;
+                        dz = (h & 4) ? .0014 : -.0014;
+                        dw = (h & 8) ? .0016 : -.0016;
+                        d2 = dx * dx + dy * dy + dz * dz + dw * dw;
+                    }
+                    const dist = Math.sqrt(d2);
+                    const inv = 1 / dist;
+                    const rr = dist / radius;
+                    let fi, fj;
+                    if (dist < .16) {
+                        const core = (.16 - dist) * 6.25;
+                        fi = fj = -1 - 4 * core;
+                    } else if (rr < .28) {
+                        const t = rr / .28 - 1;
+                        fi = fj = t;
+                    } else {
+                        const envelope = 1 - Math.abs(2 * rr - 1.28) * 1.3888889;
+                        const ti = types[i],
+                            tj = types[j];
+                        fi = laws[ti * SPECIES + tj] * envelope;
+                        fj = laws[tj * SPECIES + ti] * envelope;
+                    }
+                    const ai = fi * forceGain * inv,
+                        aj = fj * forceGain * inv;
+                    a[oi] += dx * ai;
+                    a[oi + 1] += dy * ai;
+                    a[oi + 2] += dz * ai;
+                    a[oi + 3] += dw * ai;
+                    a[oj] -= dx * aj;
+                    a[oj + 1] -= dy * aj;
+                    a[oj + 2] -= dz * aj;
+                    a[oj + 3] -= dw * aj;
+                }
 
-  function allocate(count){
-    n=Math.max(200,Math.min(MAX_N,count|0));
-    pos=new Float32Array(n*4);prevPos=new Float32Array(n*4);vel=new Float32Array(n*4);acc=new Float32Array(n*4);type=new Uint8Array(n);
-    projectedX=new Float32Array(n);projectedY=new Float32Array(n);projectedSize=new Float32Array(n);projectedAlpha=new Float32Array(n);bucketNext=new Int32Array(n);gridNext=new Int32Array(n);
-    seedParticles();prevPos.set(pos);rebuildFallbackOffsets();ensureGPUCapacity(n);ui.countStat.textContent=n;ui.countOut.value=n;renderDirty=true;if(workerReady||mainWasmMode)resetWorkerSimulation();
-  }
-  function seedBall(scale=HALF*.96,velocity=.25){
-    for(let i=0;i<n;i++){
-      const o=i*4;let x,y,z,w,q;
-      do{x=Math.random()*2-1;y=Math.random()*2-1;z=Math.random()*2-1;w=Math.random()*2-1;q=x*x+y*y+z*z+w*w;}while(q>1||q<.015);
-      pos[o]=x*scale;pos[o+1]=y*scale;pos[o+2]=z*scale;pos[o+3]=w*scale;
-      vel[o]=(Math.random()-.5)*velocity;vel[o+1]=(Math.random()-.5)*velocity;vel[o+2]=(Math.random()-.5)*velocity;vel[o+3]=(Math.random()-.5)*velocity;type[i]=i%SPECIES;
-    }
-  }
-  function shuffleTypes(){for(let i=n-1;i>0;i--){const j=Math.random()*(i+1)|0,t=type[i];type[i]=type[j];type[j]=t;}}
-  function seedScenario(name){
-    if(name==='crystal'){
-      const side=Math.ceil(Math.pow(n,.25)),span=HALF*.72,den=Math.max(1,side-1);
-      for(let i=0;i<n;i++){const o=i*4;let q=i,a=q%side;q=(q-a)/side;const b=q%side;q=(q-b)/side;const c=q%side,d=(q-c)/side;const jitter=.12;pos[o]=(a/den*2-1)*span+(Math.random()-.5)*jitter;pos[o+1]=(b/den*2-1)*span+(Math.random()-.5)*jitter;pos[o+2]=(c/den*2-1)*span+(Math.random()-.5)*jitter;pos[o+3]=(d/den*2-1)*span+(Math.random()-.5)*jitter;vel[o]=(Math.random()-.5)*.025;vel[o+1]=(Math.random()-.5)*.025;vel[o+2]=(Math.random()-.5)*.025;vel[o+3]=(Math.random()-.5)*.025;type[i]=(a+b+c+d)%SPECIES;}
-    }else if(name==='disk'){
-      for(let i=0;i<n;i++){const o=i*4,angle=Math.random()*TAU,r=1.8+Math.sqrt(Math.random())*8.8,ca=Math.cos(angle),sa=Math.sin(angle),orbit=1.8/Math.sqrt(Math.max(1,r));pos[o]=ca*r;pos[o+1]=sa*r;pos[o+2]=(Math.random()-.5)*1.3;pos[o+3]=(Math.random()-.5)*1.3;vel[o]=-sa*orbit+(Math.random()-.5)*.04;vel[o+1]=ca*orbit+(Math.random()-.5)*.04;vel[o+2]=(Math.random()-.5)*.035;vel[o+3]=(Math.random()-.5)*.035;type[i]=Math.min(SPECIES-1,(r/10.7*SPECIES)|0);}
-    }else if(name==='tissue'){seedBall(HALF*.68,.08);shuffleTypes();}
-    else if(name==='plasma'){seedBall(HALF*.90,.75);shuffleTypes();}
-    else if(name==='phase'){seedBall(HALF*.82,.10);shuffleTypes();}
-    else{seedBall(HALF*.96,.25);shuffleTypes();}
-  }
-  function seedParticles(){seedScenario(activeScenario);prevPos?.set(pos);renderDirty=true;}
+                function sampledForces() {
+                    acc.fill(0);
+                    buildGrid();
+                    const nCount = count;
+                    // Adaptive sampling: more samples for small populations, fewer for large
+                    let samples;
+                    if (nCount < 800) samples = 48;
+                    else if (nCount < 2000) samples = 32;
+                    else if (nCount < 5000) samples = 24;
+                    else if (nCount < 12000) samples = 16;
+                    else if (nCount < 20000) samples = 10;
+                    else if (nCount < 40000) samples = 6;
+                    else if (nCount < 70000) samples = 4;
+                    else samples = 3;
+                    const range = Math.max(1, Math.min(3, Math.ceil(radius / CELL)));
+                    const span = range * 2 + 1;
+                    const forceGain = 5.2 * (24 / Math.max(4, samples));
+                    const p = pos,
+                        nxt = next,
+                        hd = head;
+                    for (let i = 0; i < nCount; i++) {
+                        const oi = i * 4;
+                        const ca = cellCoord(p[oi]),
+                            cb = cellCoord(p[oi + 1]),
+                            cc = cellCoord(p[oi + 2]),
+                            cd = cellCoord(p[oi + 3]);
+                        // Check same cell first
+                        let j = hd[cellIndex(ca, cb, cc, cd)],
+                            local = 0;
+                        while (j !== -1 && local < 3) {
+                            if (j !== i) interact(i, j, forceGain * .4);
+                            j = nxt[j];
+                            local++;
+                        }
+                        let accepted = 0,
+                            attempts = 0;
+                        const maxAttempts = samples * 3;
+                        while (accepted < samples && attempts < maxAttempts) {
+                            const h = hash32(i ^ Math.imul(physicsSteps + 1, 0x85ebca6b) ^ Math.imul(attempts + 1,
+                                0xc2b2ae35) ^ seed);
+                            let a = ca + ((h % span) - range);
+                            let b = cb + ((((h >>> 5) % span) - range));
+                            let c = cc + ((((h >>> 10) % span) - range));
+                            let d = cd + ((((h >>> 15) % span) - range));
+                            a = (a + GRID) % GRID;
+                            b = (b + GRID) % GRID;
+                            c = (c + GRID) % GRID;
+                            d = (d + GRID) % GRID;
+                            let pick = hd[cellIndex(a, b, c, d)];
+                            if (pick !== -1) {
+                                let skip = (h >>> 20) & 3;
+                                while (skip-- && nxt[pick] !== -1) pick = nxt[pick];
+                                if (pick !== i) { interact(i, pick, forceGain);
+                                    accepted++; }
+                            }
+                            attempts++;
+                        }
+                    }
+                    seed = hash32(seed + 0x9e3779b9);
+                }
 
-  function rebuildFallbackOffsets(){
-    const list=[],span=Math.ceil(radius/GRID_CELL),r2=radius*radius;
-    for(let a=-span;a<=span;a++)for(let b=-span;b<=span;b++)for(let c=-span;c<=span;c++)for(let d=-span;d<=span;d++){
-      if(a===0&&b===0&&c===0&&d===0)continue;const ga=Math.max(0,Math.abs(a)-1)*GRID_CELL,gb=Math.max(0,Math.abs(b)-1)*GRID_CELL,gc=Math.max(0,Math.abs(c)-1)*GRID_CELL,gd=Math.max(0,Math.abs(d)-1)*GRID_CELL;if(ga*ga+gb*gb+gc*gc+gd*gd>=r2)continue;const first=a||b||c||d;if(first>0)list.push(a,b,c,d);
-    }
-    neighborOffsets=Int8Array.from(list);
-  }
-  function buildFallbackGrid(){for(let q=0;q<activeCount;q++)gridHead[activeCells[q]]=-1;activeCount=0;for(let i=0;i<n;i++){const o=i*4;let a=(pos[o]+HALF)/GRID_CELL|0,b=(pos[o+1]+HALF)/GRID_CELL|0,c=(pos[o+2]+HALF)/GRID_CELL|0,d=(pos[o+3]+HALF)/GRID_CELL|0;a=a<0?0:a>7?7:a;b=b<0?0:b>7?7:b;c=c<0?0:c>7?7:c;d=d<0?0:d>7?7:d;const key=(((a*GRID+b)*GRID+c)*GRID+d);if(gridHead[key]===-1)activeCells[activeCount++]=key;gridNext[i]=gridHead[key];gridHead[key]=i;}}
-  function interactJS(i,j,r2,forceScale){
-    const oi=i*4,oj=j*4;let dx=pos[oj]-pos[oi],dy=pos[oj+1]-pos[oi+1],dz=pos[oj+2]-pos[oi+2],dw=pos[oj+3]-pos[oi+3];if(dx>HALF)dx-=WORLD;else if(dx<-HALF)dx+=WORLD;if(dy>HALF)dy-=WORLD;else if(dy<-HALF)dy+=WORLD;if(dz>HALF)dz-=WORLD;else if(dz<-HALF)dz+=WORLD;if(dw>HALF)dw-=WORLD;else if(dw<-HALF)dw+=WORLD;let d2=dx*dx+dy*dy+dz*dz+dw*dw;if(d2>=r2)return;if(d2<1e-10){let h=((i+1)*2654435761^(j+1)*2246822519)>>>0;dx=(h&1)?.0007:-.0007;dy=(h&2)?.0009:-.0009;dz=(h&4)?.0011:-.0011;dw=(h&8)?.0013:-.0013;d2=dx*dx+dy*dy+dz*dz+dw*dw;}const dist=Math.sqrt(d2),rr=dist/radius;let fi,fj;if(dist<.16){const core=(.16-dist)/.16;fi=fj=-1-4*core;}else if(rr<.28){fi=fj=rr/.28-1;}else{const envelope=1-Math.abs(2*rr-1.28)/.72,ti=type[i],tj=type[j];fi=matrix[ti*SPECIES+tj]*envelope;fj=matrix[tj*SPECIES+ti]*envelope;}const inv=forceScale/dist,ai=fi*inv,aj=fj*inv;acc[oi]+=dx*ai;acc[oi+1]+=dy*ai;acc[oi+2]+=dz*ai;acc[oi+3]+=dw*ai;acc[oj]-=dx*aj;acc[oj+1]-=dy*aj;acc[oj+2]-=dz*aj;acc[oj+3]-=dw*aj;
-  }
-  function physicsJS(dt){
-    acc.fill(0);buildFallbackGrid();const r2=radius*radius,step=dt,drag=Math.exp(-2.15*dt),forceScale=5.2;
-    for(let q=0;q<activeCount;q++){const key=activeCells[q],head=gridHead[key];for(let i=head;i!==-1;i=gridNext[i])for(let j=gridNext[i];j!==-1;j=gridNext[j])interactJS(i,j,r2,forceScale);let z=key,d=z%GRID;z=(z-d)/GRID;const c=z%GRID;z=(z-c)/GRID;const b=z%GRID,a=(z-b)/GRID;for(let k=0;k<neighborOffsets.length;k+=4){let aa=a+neighborOffsets[k],bb=b+neighborOffsets[k+1],cc=c+neighborOffsets[k+2],dd=d+neighborOffsets[k+3];if(aa<0)aa+=GRID;else if(aa>=GRID)aa-=GRID;if(bb<0)bb+=GRID;else if(bb>=GRID)bb-=GRID;if(cc<0)cc+=GRID;else if(cc>=GRID)cc-=GRID;if(dd<0)dd+=GRID;else if(dd>=GRID)dd-=GRID;const other=gridHead[(((aa*GRID+bb)*GRID+cc)*GRID+dd)];if(other===-1)continue;for(let i=head;i!==-1;i=gridNext[i])for(let j=other;j!==-1;j=gridNext[j])interactJS(i,j,r2,forceScale);}}
-    for(let i=0;i<n;i++){const o=i*4;let vx=(vel[o]+acc[o]*step)*drag,vy=(vel[o+1]+acc[o+1]*step)*drag,vz=(vel[o+2]+acc[o+2]*step)*drag,vw=(vel[o+3]+acc[o+3]*step)*drag,m2=vx*vx+vy*vy+vz*vz+vw*vw;if(m2>51.84){const s=7.2/Math.sqrt(m2);vx*=s;vy*=s;vz*=s;vw*=s;}vel[o]=vx;vel[o+1]=vy;vel[o+2]=vz;vel[o+3]=vw;let x=pos[o]+vx*step,y=pos[o+1]+vy*step,z=pos[o+2]+vz*step,w=pos[o+3]+vw*step;while(x>HALF)x-=WORLD;while(x<-HALF)x+=WORLD;while(y>HALF)y-=WORLD;while(y<-HALF)y+=WORLD;while(z>HALF)z-=WORLD;while(z<-HALF)z+=WORLD;while(w>HALF)w-=WORLD;while(w<-HALF)w+=WORLD;pos[o]=x;pos[o+1]=y;pos[o+2]=z;pos[o+3]=w;}
-  }
+                function integrate(dt) {
+                    const drag = Math.exp(-2.15 * dt),
+                        maxV = 7.2,
+                        maxV2 = maxV * maxV;
+                    const p = pos,
+                        v = vel,
+                        a = acc,
+                        nCount = count;
+                    for (let i = 0; i < nCount; i++) {
+                        const o = i * 4;
+                        let vx = (v[o] + a[o] * dt) * drag;
+                        let vy = (v[o + 1] + a[o + 1] * dt) * drag;
+                        let vz = (v[o + 2] + a[o + 2] * dt) * drag;
+                        let vw = (v[o + 3] + a[o + 3] * dt) * drag;
+                        const m2 = vx * vx + vy * vy + vz * vz + vw * vw;
+                        if (m2 > maxV2) {
+                            const q = maxV / Math.sqrt(m2);
+                            vx *= q;
+                            vy *= q;
+                            vz *= q;
+                            vw *= q;
+                        }
+                        v[o] = vx;
+                        v[o + 1] = vy;
+                        v[o + 2] = vz;
+                        v[o + 3] = vw;
+                        let x = p[o] + vx * dt,
+                            y = p[o + 1] + vy * dt,
+                            z = p[o + 2] + vz * dt,
+                            w = p[o + 3] + vw * dt;
+                        x = ((x + HALF) % WORLD + WORLD) % WORLD - HALF;
+                        y = ((y + HALF) % WORLD + WORLD) % WORLD - HALF;
+                        z = ((z + HALF) % WORLD + WORLD) % WORLD - HALF;
+                        w = ((w + HALF) % WORLD + WORLD) % WORLD - HALF;
+                        p[o] = x;
+                        p[o + 1] = y;
+                        p[o + 2] = z;
+                        p[o + 3] = w;
+                    }
+                }
 
-  function updateCameraTrig(){cameraTrig[0]=Math.cos(angles.xy);cameraTrig[1]=Math.sin(angles.xy);cameraTrig[2]=Math.cos(angles.xz);cameraTrig[3]=Math.sin(angles.xz);cameraTrig[4]=Math.cos(angles.xw);cameraTrig[5]=Math.sin(angles.xw);cameraTrig[6]=Math.cos(angles.yz);cameraTrig[7]=Math.sin(angles.yz);cameraTrig[8]=Math.cos(angles.yw);cameraTrig[9]=Math.sin(angles.yw);cameraTrig[10]=Math.cos(angles.zw);cameraTrig[11]=Math.sin(angles.zw);}
-  function projectPointInto(x,y,z,w,out,index){let c=cameraTrig[0],s=cameraTrig[1],t=x*c-y*s;y=x*s+y*c;x=t;c=cameraTrig[2];s=cameraTrig[3];t=x*c-z*s;z=x*s+z*c;x=t;c=cameraTrig[4];s=cameraTrig[5];t=x*c-w*s;w=x*s+w*c;x=t;c=cameraTrig[6];s=cameraTrig[7];t=y*c-z*s;z=y*s+z*c;y=t;c=cameraTrig[8];s=cameraTrig[9];t=y*c-w*s;w=y*s+w*c;y=t;c=cameraTrig[10];s=cameraTrig[11];t=z*c-w*s;w=z*s+w*c;z=t;x/=HALF;y/=HALF;z/=HALF;w/=HALF;const p4=3.25/(3.25-w);x*=p4;y*=p4;z*=p4;const p3=4.1/(4.1-z);out[index]=centerX+x*viewScale*p3;out[index+1]=centerY+y*viewScale*p3;}
-  const tesseractVerts=new Float32Array(64),tesseractProjected=new Float32Array(32),tesseractEdges=[];
-  for(let i=0;i<16;i++){const o=i*4;tesseractVerts[o]=(i&1)?HALF:-HALF;tesseractVerts[o+1]=(i&2)?HALF:-HALF;tesseractVerts[o+2]=(i&4)?HALF:-HALF;tesseractVerts[o+3]=(i&8)?HALF:-HALF;for(let bit=0;bit<4;bit++){const j=i^(1<<bit);if(i<j)tesseractEdges.push(i,j,bit);}}
-  function drawTesseract(){if(!showCube)return;for(let i=0;i<16;i++){const o=i*4;projectPointInto(tesseractVerts[o],tesseractVerts[o+1],tesseractVerts[o+2],tesseractVerts[o+3],tesseractProjected,i*2);}ctx.save();ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<tesseractEdges.length;k+=3){if(tesseractEdges[k+2]===3)continue;const a=tesseractEdges[k]*2,b=tesseractEdges[k+1]*2;ctx.moveTo(tesseractProjected[a],tesseractProjected[a+1]);ctx.lineTo(tesseractProjected[b],tesseractProjected[b+1]);}ctx.strokeStyle='rgba(168,187,215,.10)';ctx.stroke();ctx.beginPath();for(let k=0;k<tesseractEdges.length;k+=3){if(tesseractEdges[k+2]!==3)continue;const a=tesseractEdges[k]*2,b=tesseractEdges[k+1]*2;ctx.moveTo(tesseractProjected[a],tesseractProjected[a+1]);ctx.lineTo(tesseractProjected[b],tesseractProjected[b+1]);}ctx.strokeStyle='rgba(110,231,255,.18)';ctx.stroke();ctx.restore();}
+                function renderRate() {
+                    let hz = count <= 5000 ? 40 : count <= 12000 ? 30 : count <= 20000 ? 20 : count <= 50000 ? 15 :
+                        count <= 80000 ? 12 : 10;
+                    if (speed >= 10) hz = Math.min(hz, 12);
+                    else if (speed >= 5) hz = Math.min(hz, 18);
+                    return hz;
+                }
 
-  function projectParticles(now){
-    bucketHead.fill(-1);const c0=cameraTrig[0],s0=cameraTrig[1],c1=cameraTrig[2],s1=cameraTrig[3],c2=cameraTrig[4],s2=cameraTrig[5],c3=cameraTrig[6],s3=cameraTrig[7],c4=cameraTrig[8],s4=cameraTrig[9],c5=cameraTrig[10],s5=cameraTrig[11];const interpolate=false,blend=1,P=pos,Q=prevPos;
-    for(let i=0;i<n;i++){const o=i*4;let x,y,z,w,t;if(interpolate){let dx=P[o]-Q[o],dy=P[o+1]-Q[o+1],dz=P[o+2]-Q[o+2],dw=P[o+3]-Q[o+3];if(dx>HALF)dx-=WORLD;else if(dx<-HALF)dx+=WORLD;if(dy>HALF)dy-=WORLD;else if(dy<-HALF)dy+=WORLD;if(dz>HALF)dz-=WORLD;else if(dz<-HALF)dz+=WORLD;if(dw>HALF)dw-=WORLD;else if(dw<-HALF)dw+=WORLD;x=Q[o]+dx*blend;y=Q[o+1]+dy*blend;z=Q[o+2]+dz*blend;w=Q[o+3]+dw*blend;if(x>HALF)x-=WORLD;else if(x<-HALF)x+=WORLD;if(y>HALF)y-=WORLD;else if(y<-HALF)y+=WORLD;if(z>HALF)z-=WORLD;else if(z<-HALF)z+=WORLD;if(w>HALF)w-=WORLD;else if(w<-HALF)w+=WORLD;}else{x=P[o];y=P[o+1];z=P[o+2];w=P[o+3];}t=x*c0-y*s0;y=x*s0+y*c0;x=t;t=x*c1-z*s1;z=x*s1+z*c1;x=t;t=x*c2-w*s2;w=x*s2+w*c2;x=t;t=y*c3-z*s3;z=y*s3+z*c3;y=t;t=y*c4-w*s4;w=y*s4+w*c4;y=t;t=z*c5-w*s5;w=z*s5+w*c5;z=t;const worldW=w;x/=HALF;y/=HALF;z/=HALF;w/=HALF;const p4=3.25/(3.25-w);x*=p4;y*=p4;z*=p4;const p3=4.1/(4.1-z),depthScale=p4*p3;let alpha=.92,size=(isMobile?1.9:2.1)*Math.max(.55,Math.min(1.85,depthScale));if(sliceMode){const dw=Math.abs(worldW-sliceW),band=2.4;alpha=Math.exp(-(dw*dw)/(band*band));size*=.74+alpha*.52;}else alpha*=.68+.32*Math.max(0,1-Math.abs(w)/1.9);projectedX[i]=centerX+x*viewScale*p3;projectedY[i]=centerY+y*viewScale*p3;projectedSize[i]=size;projectedAlpha[i]=alpha;const b=Math.max(0,Math.min(31,((z+1.2)/2.4*32)|0));bucketNext[i]=bucketHead[b];bucketHead[b]=i;}
-  }
-  function renderGPU(){ensureGPUCapacity(n);let count=0,o=0;for(let b=0;b<32;b++)for(let i=bucketHead[b];i!==-1;i=bucketNext[i]){const a=projectedAlpha[i];if(a<.035)continue;const x=projectedX[i],y=projectedY[i],r=projectedSize[i];if(x<-r||x>W+r||y<-r||y>H+r)continue;gpuData[o++]=x/W*2-1;gpuData[o++]=1-y/H*2;gpuData[o++]=Math.min(gpuPointMax,r*2*DPR);gpuData[o++]=a;gpuData[o++]=type[i];count++;}gl.clear(gl.COLOR_BUFFER_BIT);gpuBufferIndex=(gpuBufferIndex+1)%gpuBuffers.length;const buffer=gpuBuffers[gpuBufferIndex];bindGPUBuffer(buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,gpuData.subarray(0,o));gl.useProgram(gpuProgram);gl.drawArrays(gl.POINTS,0,count);}
-  function renderCanvas(){ctx.save();for(let b=0;b<32;b++)for(let i=bucketHead[b];i!==-1;i=bucketNext[i]){const a=projectedAlpha[i];if(a<.035)continue;const x=projectedX[i],y=projectedY[i],r=projectedSize[i];if(x<-r||x>W+r||y<-r||y>H+r)continue;ctx.globalAlpha=a;ctx.fillStyle=palette[type[i]];ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fill();}ctx.restore();}
-  function drawSliceGuide(){if(!sliceMode)return;ctx.save();ctx.fillStyle='rgba(220,244,255,.58)';ctx.font='11px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText(`HYPERSLICE  w = ${sliceW.toFixed(2)}`,centerX,Math.max(86,H-(ui.panel.classList.contains('hidden')?28:132)));ctx.restore();}
+                function sendSnapshot(now) {
+                    const needed = count * 16;
+                    let buffer = pool.pop();
+                    if (!buffer || buffer.byteLength !== needed) buffer = new ArrayBuffer(needed);
+                    new Float32Array(buffer).set(pos);
+                    postMessage({ type: 'snapshot', buffer, interval: 1000 / snapshotHz, generation, simTime,
+                        physicsSteps, speed }, [buffer]);
+                    lastSnapshot = now;
+                }
 
-  function targetRenderFps(){
-    let hz=n<=5000?30:n<=12000?20:n<=20000?12:8;
-    if(speed>=10)hz=Math.min(hz,8);else if(speed>=5)hz=Math.min(hz,12);
-    return hz;
-  }
-  function frame(now){
-    const rawDt=Math.min(.25,(now-lastTime)/1000||0);lastTime=now;
-    if(running){
-      if(!workerMode&&(mainWasmMode||!physicsWorker)){
-        // Compatibility path obeys the same real-time-authoritative multiplier.
-        const simDt=rawDt*speed;
-        if(simDt>0){if(mainWasmMode)physicsMainWasm(simDt);else physicsJS(simDt);}
-      }
-      if(autoSpin){angles.xy+=spin.xy*rawDt;angles.xz+=spin.xz*rawDt;angles.xw+=spin.xw*rawDt;angles.yz+=spin.yz*rawDt;angles.yw+=spin.yw*rawDt;angles.zw+=spin.zw*rawDt;}
-    }
-    const interval=1000/targetRenderFps();
-    const renderDue=now-lastRenderAt>=interval;
-    if((running&&renderDue)||(!running&&renderDirty)||lastRenderAt===0){
-      ctx.clearRect(0,0,W,H);updateCameraTrig();drawTesseract();projectParticles(now);if(gpuEnabled)renderGPU();else renderCanvas();drawSliceGuide();
-      renderDirty=false;lastRenderAt=now;renderFrames++;
-    }
-    if(now-renderFpsClock>=500){ui.fps.textContent=Math.round(renderFrames*1000/(now-renderFpsClock));renderFrames=0;renderFpsClock=now;}
-    requestAnimationFrame(frame);
-  }
+                function schedule(delay = 0) { clearTimeout(timer); if (!paused && count > 0) timer = setTimeout(tick,
+                    delay); }
 
-  function rand(a=-1,b=1){return a+Math.random()*(b-a);}
-  function setDynamics(nextRadius,nextSpeed){
-    radius=Math.round(nextRadius*10)/10;speed=Math.round(nextSpeed*10)/10;ui.radius.value=String(radius);ui.radiusOut.value=radius.toFixed(2);ui.speed.value=String(speed);ui.speedOut.value=speed.toFixed(1)+'×';rebuildFallbackOffsets();
-  }
-  function markScenarioCustom(){activeScenario='custom';if(ui.scenario)ui.scenario.value='custom';}
-  function setScenarioLaws(name){
-    matrix.fill(0);
-    for(let i=0;i<SPECIES;i++)for(let j=0;j<SPECIES;j++){
-      let v=0;
-      if(name==='plasma'){const sameCharge=(i&1)===(j&1);v=sameCharge?-.72:.84;if(i===j)v=-.82;}
-      else if(name==='phase'){const samePhase=(i<3)===(j<3);v=samePhase?(i===j?.76:.58):-.86;}
-      else if(name==='crystal'){const paired=(j===(i+1)%SPECIES)||(i===(j+1)%SPECIES);v=i===j?.48:paired?.74:-.24;}
-      else if(name==='disk'){v=i===j?.30:.42;}
-      else if(name==='tissue'){const adjacent=Math.abs(i-j)===1||Math.abs(i-j)===SPECIES-1;v=i===j?.78:adjacent?.18:-.48;}
-      matrix[i*SPECIES+j]=v;
-    }
-    renderMatrix();syncWorkerLaws();
-  }
-  function applyScenario(name){
-    activeScenario=name;
-    if(name==='custom'){flash('Custom scenario retained');return;}
-    ui.preset.value='custom';
-    if(name==='plasma')setDynamics(6.6,1.6);
-    else if(name==='phase')setDynamics(5.5,.7);
-    else if(name==='crystal')setDynamics(4.2,.35);
-    else if(name==='disk')setDynamics(7.2,.8);
-    else if(name==='tissue')setDynamics(5.0,.45);
-    setScenarioLaws(name);seedParticles();resetWorkerSimulation();renderDirty=true;
-    const labels={plasma:'Ionic plasma',phase:'Oil–water separation',crystal:'Crystal nucleation',disk:'Accretion disk',tissue:'Cell sorting'};flash(labels[name]+' loaded');
-  }
-  function setPreset(name){
-    if(name==='custom'){renderMatrix();syncWorkerLaws();return;}
-    matrix.fill(0);
-    if(name==='hunters'){for(let i=0;i<SPECIES;i++){matrix[i*SPECIES+i]=.22;matrix[i*SPECIES+(i+1)%SPECIES]=.95;matrix[i*SPECIES+(i+SPECIES-1)%SPECIES]=-.58;matrix[i*SPECIES+(i+2)%SPECIES]=rand(-.25,.25);}}
-    else if(name==='cells'){for(let i=0;i<SPECIES;i++)for(let j=0;j<SPECIES;j++)matrix[i*SPECIES+j]=i===j?rand(.45,.82):rand(-.52,.20);}
-    else if(name==='symmetry'){for(let i=0;i<SPECIES;i++)for(let j=i;j<SPECIES;j++){const v=i===j?rand(.18,.58):rand(-.65,.75);matrix[i*SPECIES+j]=matrix[j*SPECIES+i]=v;}}
-    else if(name==='chaos'){for(let i=0;i<matrix.length;i++)matrix[i]=rand(-1,1);}
-    else{for(let i=0;i<SPECIES;i++)for(let j=0;j<SPECIES;j++){let v=rand(-.72,.84);if(i===j)v=rand(.2,.67);if((j+1)%SPECIES===i)v-=.25;matrix[i*SPECIES+j]=Math.max(-1,Math.min(1,v));}}
-    renderMatrix();syncWorkerLaws();
-  }
-  function mutate(amount=.16){markScenarioCustom();for(let i=0;i<matrix.length;i++)matrix[i]=Math.max(-1,Math.min(1,matrix[i]+rand(-amount,amount)));renderMatrix();syncWorkerLaws();flash('Laws mutated');}
-  function forceColor(v){const a=Math.min(1,Math.abs(v));return v>=0?`rgba(75,220,255,${.18+a*.76})`:`rgba(255,91,105,${.18+a*.76})`;}
-  function textColorForBg(hex){const v=parseInt(hex.slice(1),16),r=v>>16&255,g=v>>8&255,b=v&255;return (r*299+g*587+b*114)/1000>165?'#08111f':'#eef7ff';}
-  function renderLegend(){ui.rulesLegend.textContent='';for(let i=0;i<SPECIES;i++){const chip=document.createElement('span');chip.className='legend-chip';chip.innerHTML=`<i style="background:${palette[i]}"></i>${colorNames[i]}`;ui.rulesLegend.appendChild(chip);}}
-  function renderMatrix(){ui.matrix.style.gridTemplateColumns=`repeat(${SPECIES+1},28px)`;ui.matrix.textContent='';const corner=document.createElement('div');corner.className='matrix-corner';corner.textContent='→';corner.title='Rows react to columns';ui.matrix.appendChild(corner);for(let col=0;col<SPECIES;col++){const h=document.createElement('div');h.className='matrix-head';h.textContent=colorNames[col][0];h.style.background=palette[col];h.style.color=textColorForBg(palette[col]);h.title=`Column: ${colorNames[col]}`;ui.matrix.appendChild(h);}for(let row=0;row<SPECIES;row++){const side=document.createElement('div');side.className='matrix-side';side.textContent=colorNames[row][0];side.style.background=palette[row];side.style.color=textColorForBg(palette[row]);side.title=`Row: ${colorNames[row]}`;ui.matrix.appendChild(side);for(let col=0;col<SPECIES;col++){const idx=row*SPECIES+col,b=document.createElement('button');b.className='matrix-cell';b.style.background=forceColor(matrix[idx]);b.title=`${colorNames[row]} → ${colorNames[col]}: ${matrix[idx].toFixed(2)}`;b.dataset.i=idx;ui.matrix.appendChild(b);}}renderLegend();}
-  function cycleCell(i,direction=1){markScenarioCustom();let v=matrix[i]+.25*direction;if(v>1)v=-1;if(v<-1)v=1;matrix[i]=Math.round(v*4)/4;renderMatrix();syncWorkerLaws();}
+                function tick() {
+                    if (paused || count <= 0) return;
+                    const start = performance.now();
+                    const realDt = Math.max(0, (start - lastPhysicsWall) / 1000);
+                    lastPhysicsWall = start;
+                    const simDt = realDt * speed;
+                    if (simDt > 0) { sampledForces();
+                        integrate(simDt);
+                        simTime += simDt;
+                        physicsSteps++; }
+                    const end = performance.now();
+                    snapshotHz = renderRate();
+                    if (end - lastSnapshot >= 1000 / snapshotHz) sendSnapshot(end);
+                    schedule(Math.max(0, 16.667 - (end - start)));
+                }
+                onmessage = e => {
+                    const m = e.data;
+                    if (m.type === 'reset') {
+                        generation = m.generation | 0;
+                        count = clamp(m.count | 0, 0, MAX_N);
+                        radius = +m.radius;
+                        speed = clamp(+m.speed || 1, .1, 20);
+                        paused = !!m.paused;
+                        pos = copyArray(m.positions, Float32Array, count * 4);
+                        vel = copyArray(m.velocities, Float32Array, count * 4);
+                        types = copyArray(m.types, Uint8Array, count);
+                        laws = copyArray(m.laws, Float32Array, 36);
+                        acc = new Float32Array(count * 4);
+                        pool.length = 0;
+                        simTime = 0;
+                        physicsSteps = 0;
+                        lastPhysicsWall = performance.now();
+                        lastSnapshot = lastPhysicsWall;
+                        snapshotHz = renderRate();
+                        sendSnapshot(lastPhysicsWall);
+                        postMessage({ type: 'speedAck', value: speed, simTime });
+                        schedule(0);
+                    } else if (m.type === 'radius') { radius = +m.value; } else if (m.type === 'speed') {
+                        speed = clamp(+m.value || .1, .1, 20);
+                        lastPhysicsWall = performance.now();
+                        postMessage({ type: 'speedAck', value: speed, simTime });
+                        schedule(0);
+                    } else if (m.type === 'pause') { paused = !!m.value;
+                        lastPhysicsWall = performance.now(); if (!paused) schedule(0); } else if (m.type === 'laws') {
+                        laws = copyArray(m.buffer, Float32Array, 36); } else if (m.type === 'recycle' && m.buffer && pool
+                        .length < 3) { pool.push(m.buffer); } else if (m.type === 'debug') { postMessage({ type: 'debug',
+                            speed, simTime, physicsSteps, count, snapshotHz }); }
+                };
+                postMessage({ type: 'ready', simd: false, sampled: true });
+            }
 
-  let paintDown=false,paintDir=1,lastPainted=-1;
-  ui.matrix.addEventListener('pointerdown',e=>{const b=e.target.closest('.matrix-cell');if(!b)return;e.preventDefault();paintDown=true;const i=+b.dataset.i;lastPainted=i;paintDir=matrix[i]>.75?-1:1;cycleCell(i,paintDir);try{b.setPointerCapture?.(e.pointerId);}catch(_){}});
-  ui.matrix.addEventListener('pointermove',e=>{if(!paintDown)return;const el=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('.matrix-cell');if(!el)return;const idx=+el.dataset.i;if(idx!==lastPainted){lastPainted=idx;cycleCell(idx,paintDir);}});
-  addEventListener('pointerup',()=>{paintDown=false;lastPainted=-1;});
+            // ----- WASM helpers -----
+            function decodeWasmBase64(b64) { const raw = atob(b64),
+                    out = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+                return out; }
 
-  function flash(text){ui.hint.textContent=text;ui.hint.classList.add('show');clearTimeout(flash.t);flash.t=setTimeout(()=>ui.hint.classList.remove('show'),850);}
-  function togglePause(){running=!running;ui.pause.textContent=running?'Ⅱ':'▶';ui.pause.classList.toggle('active',!running);workerValue('pause',!running);renderDirty=true;flash(running?'Simulation running':'Paused');}
-  function togglePanel(){ui.panel.classList.toggle('hidden');$('panelBtn').textContent=ui.panel.classList.contains('hidden')?'⌃':'⌄';renderDirty=true;}
+            function initMainWasm() {
+                if (n > WASM_MAX_N) { mainWasmMode = false; return false; }
+                try {
+                    let instance;
+                    try { instance = new WebAssembly.Instance(new WebAssembly.Module(decodeWasmBase64(
+                        PHYSICS_WASM_SIMD)), {}); } catch (_) { instance = new WebAssembly.Instance(new WebAssembly
+                        .Module(decodeWasmBase64(PHYSICS_WASM_SCALAR)), {}); }
+                    mainWasmEx = instance.exports;
+                    mainWasmMemory = mainWasmEx.memory;
+                    mainWasmEx.init_engine();
+                    mainWasmPos = new Float32Array(mainWasmMemory.buffer, mainWasmEx.get_pos(), WASM_MAX_N * 4);
+                    mainWasmVel = new Float32Array(mainWasmMemory.buffer, mainWasmEx.get_vel(), WASM_MAX_N * 4);
+                    mainWasmAcc = new Float32Array(mainWasmMemory.buffer, mainWasmEx.get_acc(), WASM_MAX_N * 4);
+                    mainWasmTypes = new Uint8Array(mainWasmMemory.buffer, mainWasmEx.get_types(), WASM_MAX_N);
+                    mainWasmLaws = new Float32Array(mainWasmMemory.buffer, mainWasmEx.get_laws(), 64);
+                    mainWasmMode = true;
+                    resetMainWasm();
+                    return true;
+                } catch (error) { console.warn('Main-thread WASM unavailable.', error);
+                    mainWasmMode = false; return false; }
+            }
 
-  ui.pause.onclick=togglePause;
-  $('randomBtn').onclick=()=>{markScenarioCustom();ui.preset.value='chaos';setPreset('chaos');seedParticles();resetWorkerSimulation();flash('New 4D universe');};
-  $('helpBtn').onclick=()=>ui.help.classList.add('open');$('closeHelp').onclick=()=>ui.help.classList.remove('open');ui.help.onclick=e=>{if(e.target===ui.help)ui.help.classList.remove('open');};
-  $('panelBtn').onclick=togglePanel;
-  ui.scenario.onchange=()=>applyScenario(ui.scenario.value);
-  ui.preset.onchange=()=>{markScenarioCustom();setPreset(ui.preset.value);seedParticles();resetWorkerSimulation();};
-  ui.count.oninput=()=>ui.countOut.value=ui.count.value;
-  ui.count.onchange=()=>allocate(+ui.count.value);
-  ui.radius.oninput=()=>{radius=+ui.radius.value;ui.radiusOut.value=radius.toFixed(2);rebuildFallbackOffsets();workerValue('radius',radius);};
-  function applySpeedSlider(){speed=Math.max(.1,Math.min(20,Math.round(+ui.speed.value*10)/10));ui.speed.value=String(speed);ui.speedOut.value=speed.toFixed(1)+'×';ui.speed.dataset.requested=speed.toFixed(1);accumulator=0;workerValue('speed',speed);}
-  ui.speed.addEventListener('input',applySpeedSlider,{passive:true});
-  ui.speed.addEventListener('change',applySpeedSlider,{passive:true});
-  ui.slice.oninput=()=>{sliceW=+ui.slice.value;ui.sliceOut.value=sliceW.toFixed(2);renderDirty=true;};
-  ui.view.onclick=()=>{sliceMode=!sliceMode;ui.panel.classList.toggle('slice-on',sliceMode);ui.view.classList.toggle('active',sliceMode);ui.view.textContent=sliceMode?'Slice':'4D';renderDirty=true;flash(sliceMode?'W hyperslice view':'Full 4D projection');};
-  ui.drag.onclick=()=>{wDrag=!wDrag;ui.drag.classList.toggle('active',wDrag);ui.drag.textContent=wDrag?'XW':'XYZ';flash(wDrag?'Drag rotates through W':'Drag rotates XYZ');};
-  ui.cube.onclick=()=>{showCube=!showCube;ui.cube.classList.toggle('active',showCube);renderDirty=true;};
-  ui.rules.onclick=()=>{ui.panel.classList.toggle('rules-open');ui.rules.classList.toggle('active');renderDirty=true;};
-  $('mutateBtn').onclick=()=>mutate(.14);
-  $('invertBtn').onclick=()=>{markScenarioCustom();for(let i=0;i<matrix.length;i++)matrix[i]*=-1;renderMatrix();syncWorkerLaws();flash('Forces inverted');};
+            function resetMainWasm() {
+                if (!mainWasmMode || !mainWasmEx || !pos) return;
+                if (n > WASM_MAX_N) { mainWasmMode = false; return; }
+                const sourcePos = pos,
+                    sourceVel = vel,
+                    sourceTypes = type;
+                mainWasmEx.configure(n, radius);
+                mainWasmPos.set(sourcePos.subarray(0, n * 4), 0);
+                mainWasmVel.set(sourceVel.subarray(0, n * 4), 0);
+                mainWasmTypes.set(sourceTypes.subarray(0, n), 0);
+                mainWasmLaws.set(matrix.subarray(0, 36), 0);
+                pos = mainWasmPos.subarray(0, n * 4);
+                vel = mainWasmVel.subarray(0, n * 4);
+                acc = mainWasmAcc.subarray(0, n * 4);
+                prevPos = null;
+                renderDirty = true;
+            }
 
-  const pointers=new Map();let lastPinch=0;
-  canvas.addEventListener('pointerdown',e=>{try{canvas.setPointerCapture(e.pointerId);}catch(_){}pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});autoSpin=false;});
-  canvas.addEventListener('pointermove',e=>{const old=pointers.get(e.pointerId);if(!old)return;const current={x:e.clientX,y:e.clientY};pointers.set(e.pointerId,current);if(pointers.size===1){const dx=current.x-old.x,dy=current.y-old.y,verticalDy=isMobile?-dy:dy;if(wDrag){angles.xw+=dx*.006;angles.yw+=verticalDy*.006;}else{angles.xz+=dx*.006;angles.yz+=verticalDy*.006;}renderDirty=true;}else if(pointers.size===2){const it=pointers.values(),a=it.next().value,b=it.next().value,d=Math.hypot(a.x-b.x,a.y-b.y);if(lastPinch)viewScale*=Math.max(.92,Math.min(1.08,d/lastPinch));lastPinch=d;renderDirty=true;}});
-  const endPointer=e=>{pointers.delete(e.pointerId);if(pointers.size<2)lastPinch=0;};canvas.addEventListener('pointerup',endPointer);canvas.addEventListener('pointercancel',endPointer);
-  canvas.addEventListener('wheel',e=>{e.preventDefault();viewScale*=Math.exp(-e.deltaY*.001);viewScale=Math.max(Math.min(W,H)*.18,Math.min(Math.min(W,H)*.78,viewScale));renderDirty=true;},{passive:false});
-  canvas.addEventListener('dblclick',()=>{autoSpin=!autoSpin;flash(autoSpin?'Auto rotation on':'Auto rotation off');});
-  addEventListener('keydown',e=>{if(e.target.matches('input,select'))return;if(e.code==='Space'){e.preventDefault();togglePause();}else if(e.key.toLowerCase()==='r')$('randomBtn').click();else if(e.key.toLowerCase()==='m')mutate(.14);else if(e.key.toLowerCase()==='h')togglePanel();else if(e.key.toLowerCase()==='w')ui.drag.click();});
-  particleCanvas.addEventListener('webglcontextlost',e=>{e.preventDefault();gpuEnabled=false;particleCanvas.style.display='none';renderDirty=true;flash('Canvas renderer active');});
-  particleCanvas.addEventListener('webglcontextrestored',()=>{gpuBuffers=[];gpuCapacity=0;initGPU();resize();renderDirty=true;flash('GPU renderer restored');});
-  addEventListener('resize',resize,{passive:true});
+            function physicsMainWasm(dt) { mainWasmEx.physics_step(dt, Math.exp(-2.15 * dt)); }
 
-  window.__PL4D_DEBUG__={
-    get state(){return {particles:n,requestedSpeed:speed,appliedSpeed:workerAppliedSpeed,simTime:workerSimTime,physicsSteps:workerPhysicsSteps,workerReady,workerMode,renderFps:+ui.fps.textContent||0};},
-    request(){physicsWorker?.postMessage({type:'debug'});},
-    setSpeed(v){ui.speed.value=String(v);applySpeedSlider();}
-  };
+            // ----- Worker management -----
+            function createPhysicsWorker() {
+                try {
+                    const source = `(${physicsWorkerBootstrap.toString()})();`;
+                    physicsWorkerURL = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+                    physicsWorker = new Worker(physicsWorkerURL);
+                    physicsWorker.onmessage = handleWorkerMessage;
+                    physicsWorker.onerror = () => disableWorker('Physics worker failed');
+                } catch (error) { disableWorker('Physics worker unavailable'); }
+            }
 
-  resize();allocate(n);setPreset('coral');initGPU();createPhysicsWorker();
-  ui.countOut.value=n;ui.radiusOut.value=radius.toFixed(2);ui.speedOut.value=speed.toFixed(1)+'×';
-  requestAnimationFrame(frame);setTimeout(()=>flash('Drag space • tap XYZ for W rotation'),550);
-})();
-</script>
+            function handleWorkerMessage(event) {
+                const m = event.data;
+                if (m.type === 'ready') { if (physicsWorkerURL) { URL.revokeObjectURL(physicsWorkerURL);
+                        physicsWorkerURL = ''; }
+                    workerReady = true;
+                    workerMode = true;
+                    resetWorkerSimulation();
+                    flash(m.sampled ? 'Real-time physics active' : (m.simd ? 'SIMD physics active' :
+                    'WASM physics active')); return; }
+                if (m.type === 'fatal') { disableWorker(m.message || 'WASM physics failed'); return; }
+                if (m.type === 'speedAck') { const accepted = Math.max(.1, Math.min(20, +m.value || .1));
+                    workerAppliedSpeed = accepted;
+                    workerSimTime = +m.simTime || workerSimTime;
+                    ui.speedOut.value = accepted.toFixed(1) + '×';
+                    ui.speed.dataset.applied = accepted.toFixed(1); return; }
+                if (m.type === 'debug') { workerAppliedSpeed = +m.speed || workerAppliedSpeed;
+                    workerSimTime = +m.simTime || 0;
+                    workerPhysicsSteps = m.physicsSteps | 0; return; }
+                if (m.type !== 'snapshot' || !m.buffer) return;
+                if ((m.generation | 0) !== workerGeneration) { physicsWorker?.postMessage({ type: 'recycle', buffer: m
+                        .buffer }, [m.buffer]); return; }
+                const incoming = new Float32Array(m.buffer);
+                if (incoming.length !== n * 4) { physicsWorker?.postMessage({ type: 'recycle', buffer: m.buffer }, [m
+                        .buffer]); return; }
+                if (prevWorkerOwned && prevPos?.buffer?.byteLength) physicsWorker?.postMessage({ type: 'recycle',
+                    buffer: prevPos.buffer }, [prevPos.buffer]);
+                prevPos = pos;
+                prevWorkerOwned = posWorkerOwned;
+                pos = incoming;
+                posWorkerOwned = true;
+                snapshotStart = performance.now();
+                snapshotInterval = Math.max(4, +m.interval || 16.667);
+                workerAppliedSpeed = +m.speed || workerAppliedSpeed;
+                workerSimTime = +m.simTime || workerSimTime;
+                workerPhysicsSteps = m.physicsSteps | 0;
+                renderDirty = true;
+            }
+
+            function disableWorker(reason) {
+                if (physicsWorker) { physicsWorker.terminate();
+                    physicsWorker = null; }
+                if (physicsWorkerURL) { URL.revokeObjectURL(physicsWorkerURL);
+                    physicsWorkerURL = ''; }
+                workerReady = false;
+                workerMode = false;
+                prevPos = null;
+                posWorkerOwned = false;
+                prevWorkerOwned = false;
+                if (!vel || vel.length !== n * 4) vel = new Float32Array(n * 4);
+                else vel.fill(0);
+                if (!acc || acc.length !== n * 4) acc = new Float32Array(n * 4);
+                if (initMainWasm()) { console.warn(reason + '; main-thread WASM fallback enabled.');
+                    flash('WASM compatibility physics active'); } else { console.warn(reason +
+                    '; exact JavaScript fallback enabled.');
+                    flash('Compatibility physics active'); }
+            }
+
+            function resetWorkerSimulation() {
+                if (mainWasmMode && !workerReady) { resetMainWasm(); return; }
+                if (!workerReady || !physicsWorker || !pos || !vel || !type) return;
+                prevPos = new Float32Array(pos);
+                prevWorkerOwned = false;
+                posWorkerOwned = false;
+                snapshotStart = performance.now();
+                const generation = ++workerGeneration,
+                    pb = pos.slice().buffer,
+                    vb = vel.slice().buffer,
+                    tb = type.slice().buffer,
+                    lb = matrix.slice(0, 36).buffer;
+                physicsWorker.postMessage({ type: 'reset', generation, count: n, radius, speed, paused: !running,
+                    positions: pb, velocities: vb, types: tb, laws: lb }, [pb, vb, tb, lb]);
+            }
+
+            function workerValue(kind, value) { if (workerReady && physicsWorker) physicsWorker.postMessage({ type: kind,
+                    value }); if (mainWasmMode && n <= WASM_MAX_N && kind === 'radius') mainWasmEx.configure(n, +value); }
+
+            function syncWorkerLaws() { if (mainWasmMode && mainWasmLaws) mainWasmLaws.set(matrix.subarray(0, 36), 0); if (
+                    !workerReady || !physicsWorker) return; const b = matrix.slice(0, 36).buffer;
+                physicsWorker.postMessage({ type: 'laws', buffer: b }, [b]); }
+
+            // ----- GPU renderer -----
+            function compileShader(kind, source) { const shader = gl.createShader(kind);
+                gl.shaderSource(shader, source);
+                gl.compileShader(shader); if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) { const msg = gl
+                        .getShaderInfoLog(shader);
+                    gl.deleteShader(shader); throw new Error(msg); } return shader; }
+
+            function initGPU() {
+                try {
+                    gl = particleCanvas.getContext('webgl2', { alpha: true, antialias: false, depth: false,
+                            stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false,
+                            powerPreference: 'high-performance' }) ||
+                        particleCanvas.getContext('webgl', { alpha: true, antialias: false, depth: false,
+                            stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false,
+                            powerPreference: 'high-performance' });
+                    if (!gl) throw new Error('WebGL unavailable');
+                    const vs = compileShader(gl.VERTEX_SHADER,
+                        `attribute vec2 aPosition;attribute float aSize;attribute float aAlpha;attribute float aType;varying lowp float vAlpha;varying lowp vec3 vColor;vec3 colorFor(float t){if(t<.5)return vec3(.4118,.9098,1.0);if(t<1.5)return vec3(1.0,.4196,.5686);if(t<2.5)return vec3(1.0,.8196,.4);if(t<3.5)return vec3(.502,1.0,.6235);if(t<4.5)return vec3(.7216,.6118,1.0);if(t<5.5)return vec3(1.0,.6235,.3569);if(t<6.5)return vec3(.3961,.6588,1.0);return vec3(.9569,.4863,1.0);}void main(){gl_Position=vec4(aPosition,0.0,1.0);gl_PointSize=aSize;vAlpha=aAlpha;vColor=colorFor(aType);}`
+                        );
+                    const fs = compileShader(gl.FRAGMENT_SHADER,
+                        `precision mediump float;varying lowp float vAlpha;varying lowp vec3 vColor;void main(){vec2 p=gl_PointCoord*2.0-1.0;p.y=-p.y;float d=dot(p,p);if(d>1.0)discard;float z=sqrt(max(0.0,1.0-d));vec3 normal=normalize(vec3(p,z));vec3 light=normalize(vec3(-.48,.58,.66));float diffuse=max(dot(normal,light),0.0);float edgeShade=.72+.28*z;float spec=pow(max(dot(normal,normalize(vec3(-.34,.42,1.0))),0.0),18.0);vec3 shaded=vColor*(.34+.66*diffuse)*edgeShade+vec3(.72)*spec;float edge=1.0-smoothstep(.82,1.0,d);gl_FragColor=vec4(shaded,vAlpha*edge);}`
+                        );
+                    gpuProgram = gl.createProgram();
+                    gl.attachShader(gpuProgram, vs);
+                    gl.attachShader(gpuProgram, fs);
+                    gl.linkProgram(gpuProgram);
+                    gl.deleteShader(vs);
+                    gl.deleteShader(fs);
+                    if (!gl.getProgramParameter(gpuProgram, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(
+                        gpuProgram));
+                    gpuLoc = { position: gl.getAttribLocation(gpuProgram, 'aPosition'), size: gl.getAttribLocation(
+                            gpuProgram, 'aSize'), alpha: gl.getAttribLocation(gpuProgram, 'aAlpha'), type: gl
+                            .getAttribLocation(gpuProgram, 'aType') };
+                    gl.useProgram(gpuProgram);
+                    gl.disable(gl.DEPTH_TEST);
+                    gl.disable(gl.CULL_FACE);
+                    gl.enable(gl.BLEND);
+                    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+                    gl.clearColor(0, 0, 0, 0);
+                    gpuPointMax = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE)[1] || 64;
+                    gpuBuffers = [gl.createBuffer(), gl.createBuffer(), gl.createBuffer()];
+                    gpuEnabled = true;
+                    particleCanvas.style.display = 'block';
+                    ensureGPUCapacity(n);
+                } catch (error) { console.warn('GPU renderer unavailable; Canvas fallback active.', error);
+                    gpuEnabled = false;
+                    particleCanvas.style.display = 'none';
+                    gl = null; }
+            }
+
+            function bindGPUBuffer(buffer) { gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+                const stride = 20;
+                gl.enableVertexAttribArray(gpuLoc.position);
+                gl.vertexAttribPointer(gpuLoc.position, 2, gl.FLOAT, false, stride, 0);
+                gl.enableVertexAttribArray(gpuLoc.size);
+                gl.vertexAttribPointer(gpuLoc.size, 1, gl.FLOAT, false, stride, 8);
+                gl.enableVertexAttribArray(gpuLoc.alpha);
+                gl.vertexAttribPointer(gpuLoc.alpha, 1, gl.FLOAT, false, stride, 12);
+                gl.enableVertexAttribArray(gpuLoc.type);
+                gl.vertexAttribPointer(gpuLoc.type, 1, gl.FLOAT, false, stride, 16); }
+
+            function ensureGPUCapacity(count) { if (!gpuEnabled || count <= gpuCapacity) return;
+                gpuCapacity = Math.max(2048, count, Math.ceil(gpuCapacity * 1.5));
+                gpuData = new Float32Array(gpuCapacity * 5); for (const buffer of gpuBuffers) { gl.bindBuffer(gl
+                        .ARRAY_BUFFER, buffer);
+                    gl.bufferData(gl.ARRAY_BUFFER, gpuData.byteLength, gl.STREAM_DRAW); } }
+
+
+            // Cached shaded sprites keep the Canvas fallback visually consistent without building gradients per particle.
+            const particleSprites = [];
+
+            function buildParticleSprites() {
+                particleSprites.length = 0;
+                const size = 48,
+                    center = size * .5,
+                    radiusPx = size * .48;
+                for (let i = 0; i < SPECIES; i++) {
+                    const sprite = document.createElement('canvas');
+                    sprite.width = sprite.height = size;
+                    const sctx = sprite.getContext('2d', { alpha: true });
+                    const hex = palette[i],
+                        value = parseInt(hex.slice(1), 16),
+                        r = value >> 16 & 255,
+                        g = value >> 8 & 255,
+                        b = value & 255,
+                        lightR = Math.round(r + (255 - r) * .62),
+                        lightG = Math.round(g + (255 - g) * .62),
+                        lightB = Math.round(b + (255 - b) * .62),
+                        darkR = Math.round(r * .24),
+                        darkG = Math.round(g * .24),
+                        darkB = Math.round(b * .24);
+                    sctx.beginPath();
+                    sctx.arc(center, center, radiusPx, 0, TAU);
+                    sctx.clip();
+                    const gradient = sctx.createRadialGradient(size * .32, size * .27, size * .035, center, center,
+                        radiusPx);
+                    gradient.addColorStop(0, 'rgba(255,255,255,.98)');
+                    gradient.addColorStop(.16, `rgba(${lightR},${lightG},${lightB},1)`);
+                    gradient.addColorStop(.52, `rgb(${r},${g},${b})`);
+                    gradient.addColorStop(.84, `rgb(${darkR},${darkG},${darkB})`);
+                    gradient.addColorStop(1, `rgba(${darkR},${darkG},${darkB},0)`);
+                    sctx.fillStyle = gradient;
+                    sctx.fillRect(0, 0, size, size);
+                    particleSprites.push(sprite);
+                }
+            }
+
+            // ----- Resize & allocation -----
+            function resize() {
+                DPR = Math.min(devicePixelRatio || 1, isMobile ? 1.25 : 1.6);
+                W = innerWidth;
+                H = innerHeight;
+                canvas.width = Math.round(W * DPR);
+                canvas.height = Math.round(H * DPR);
+                particleCanvas.width = canvas.width;
+                particleCanvas.height = canvas.height;
+                canvas.style.width = particleCanvas.style.width = W + 'px';
+                canvas.style.height = particleCanvas.style.height = H + 'px';
+                ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+                if (gpuEnabled) gl.viewport(0, 0, particleCanvas.width, particleCanvas.height);
+                centerX = W * .5;
+                centerY = H * .5;
+                viewScale = Math.min(W, H) * (isMobile ? .37 : .40);
+                renderDirty = true;
+            }
+
+            function allocate(count) {
+                n = Math.max(200, Math.min(MAX_N, count | 0));
+                pos = new Float32Array(n * 4);
+                prevPos = new Float32Array(n * 4);
+                vel = new Float32Array(n * 4);
+                acc = new Float32Array(n * 4);
+                type = new Uint8Array(n);
+                projectedX = new Float32Array(n);
+                projectedY = new Float32Array(n);
+                projectedSize = new Float32Array(n);
+                projectedAlpha = new Float32Array(n);
+                bucketNext = new Int32Array(n);
+                gridNext = new Int32Array(n);
+                seedParticles();
+                prevPos.set(pos);
+                rebuildFallbackOffsets();
+                ensureGPUCapacity(n);
+                ui.countStat.textContent = n;
+                ui.countOut.value = n;
+                renderDirty = true;
+                if (workerReady || mainWasmMode) resetWorkerSimulation();
+            }
+
+            // ----- Particle seeding -----
+            function seedBall(scale = HALF * .96, velocity = .25) {
+                for (let i = 0; i < n; i++) {
+                    const o = i * 4;
+                    let x, y, z, w, q;
+                    do { x = Math.random() * 2 - 1;
+                        y = Math.random() * 2 - 1;
+                        z = Math.random() * 2 - 1;
+                        w = Math.random() * 2 - 1;
+                        q = x * x + y * y + z * z + w * w; } while (q > 1 || q < .015);
+                    pos[o] = x * scale;
+                    pos[o + 1] = y * scale;
+                    pos[o + 2] = z * scale;
+                    pos[o + 3] = w * scale;
+                    vel[o] = (Math.random() - .5) * velocity;
+                    vel[o + 1] = (Math.random() - .5) * velocity;
+                    vel[o + 2] = (Math.random() - .5) * velocity;
+                    vel[o + 3] = (Math.random() - .5) * velocity;
+                    type[i] = i % SPECIES;
+                }
+            }
+
+            function shuffleTypes() { for (let i = n - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0,
+                        t = type[i];
+                    type[i] = type[j];
+                    type[j] = t; } }
+
+            function seedScenario(name) {
+                if (name === 'crystal') {
+                    const side = Math.ceil(Math.pow(n, .25)),
+                        span = HALF * .72,
+                        den = Math.max(1, side - 1);
+                    for (let i = 0; i < n; i++) { const o = i * 4;
+                        let q = i,
+                            a = q % side;
+                        q = (q - a) / side;
+                        const b = q % side;
+                        q = (q - b) / side;
+                        const c = q % side,
+                            d = (q - c) / side;
+                        const jitter = .12;
+                        pos[o] = (a / den * 2 - 1) * span + (Math.random() - .5) * jitter;
+                        pos[o + 1] = (b / den * 2 - 1) * span + (Math.random() - .5) * jitter;
+                        pos[o + 2] = (c / den * 2 - 1) * span + (Math.random() - .5) * jitter;
+                        pos[o + 3] = (d / den * 2 - 1) * span + (Math.random() - .5) * jitter;
+                        vel[o] = (Math.random() - .5) * .025;
+                        vel[o + 1] = (Math.random() - .5) * .025;
+                        vel[o + 2] = (Math.random() - .5) * .025;
+                        vel[o + 3] = (Math.random() - .5) * .025;
+                        type[i] = (a + b + c + d) % SPECIES; }
+                } else if (name === 'disk') {
+                    for (let i = 0; i < n; i++) { const o = i * 4,
+                            angle = Math.random() * TAU,
+                            r = 1.8 + Math.sqrt(Math.random()) * 8.8,
+                            ca = Math.cos(angle),
+                            sa = Math.sin(angle),
+                            orbit = 1.8 / Math.sqrt(Math.max(1, r));
+                        pos[o] = ca * r;
+                        pos[o + 1] = sa * r;
+                        pos[o + 2] = (Math.random() - .5) * 1.3;
+                        pos[o + 3] = (Math.random() - .5) * 1.3;
+                        vel[o] = -sa * orbit + (Math.random() - .5) * .04;
+                        vel[o + 1] = ca * orbit + (Math.random() - .5) * .04;
+                        vel[o + 2] = (Math.random() - .5) * .035;
+                        vel[o + 3] = (Math.random() - .5) * .035;
+                        type[i] = Math.min(SPECIES - 1, (r / 10.7 * SPECIES) | 0); }
+                } else if (name === 'tissue') { seedBall(HALF * .68, .08);
+                    shuffleTypes(); } else if (name === 'plasma') { seedBall(HALF * .90, .75);
+                    shuffleTypes(); } else if (name === 'phase') { seedBall(HALF * .82, .10);
+                    shuffleTypes(); } else { seedBall(HALF * .96, .25);
+                    shuffleTypes(); }
+            }
+
+            function seedParticles() { seedScenario(activeScenario);
+                prevPos?.set(pos);
+                renderDirty = true; }
+
+            // ----- Fallback physics (JS) -----
+            function rebuildFallbackOffsets() {
+                const list = [],
+                    span = Math.ceil(radius / GRID_CELL),
+                    r2 = radius * radius;
+                for (let a = -span; a <= span; a++)
+                    for (let b = -span; b <= span; b++)
+                        for (let c = -span; c <= span; c++)
+                            for (let d = -span; d <= span; d++) {
+                                if (a === 0 && b === 0 && c === 0 && d === 0) continue;
+                                const ga = Math.max(0, Math.abs(a) - 1) * GRID_CELL,
+                                    gb = Math.max(0, Math.abs(b) - 1) * GRID_CELL,
+                                    gc = Math.max(0, Math.abs(c) - 1) * GRID_CELL,
+                                    gd = Math.max(0, Math.abs(d) - 1) * GRID_CELL;
+                                if (ga * ga + gb * gb + gc * gc + gd * gd >= r2) continue;
+                                const first = a || b || c || d;
+                                if (first > 0) list.push(a, b, c, d);
+                            }
+                neighborOffsets = Int8Array.from(list);
+            }
+
+            function buildFallbackGrid() { for (let q = 0; q < activeCount; q++) gridHead[activeCells[q]] = -1;
+                activeCount = 0; for (let i = 0; i < n; i++) { const o = i * 4;
+                    let a = (pos[o] + HALF) / GRID_CELL | 0,
+                        b = (pos[o + 1] + HALF) / GRID_CELL | 0,
+                        c = (pos[o + 2] + HALF) / GRID_CELL | 0,
+                        d = (pos[o + 3] + HALF) / GRID_CELL | 0;
+                    a = a < 0 ? 0 : a > 7 ? 7 : a;
+                    b = b < 0 ? 0 : b > 7 ? 7 : b;
+                    c = c < 0 ? 0 : c > 7 ? 7 : c;
+                    d = d < 0 ? 0 : d > 7 ? 7 : d;
+                    const key = (((a * GRID + b) * GRID + c) * GRID + d); if (gridHead[key] === -1) activeCells[
+                        activeCount++] = key;
+                    gridNext[i] = gridHead[key];
+                    gridHead[key] = i; } }
+
+            function interactJS(i, j, r2, forceScale) {
+                const oi = i * 4,
+                    oj = j * 4;
+                const p = pos,
+                    a = acc;
+                let dx = p[oj] - p[oi],
+                    dy = p[oj + 1] - p[oi + 1],
+                    dz = p[oj + 2] - p[oi + 2],
+                    dw = p[oj + 3] - p[oi + 3];
+                if (dx > HALF) dx -= WORLD;
+                else if (dx < -HALF) dx += WORLD;
+                if (dy > HALF) dy -= WORLD;
+                else if (dy < -HALF) dy += WORLD;
+                if (dz > HALF) dz -= WORLD;
+                else if (dz < -HALF) dz += WORLD;
+                if (dw > HALF) dw -= WORLD;
+                else if (dw < -HALF) dw += WORLD;
+                let d2 = dx * dx + dy * dy + dz * dz + dw * dw;
+                if (d2 >= r2) return;
+                if (d2 < 1e-10) { let h = ((i + 1) * 2654435761 ^ (j + 1) * 2246822519) >>> 0;
+                    dx = (h & 1) ? .0007 : -.0007;
+                    dy = (h & 2) ? .0009 : -.0009;
+                    dz = (h & 4) ? .0011 : -.0011;
+                    dw = (h & 8) ? .0013 : -.0013;
+                    d2 = dx * dx + dy * dy + dz * dz + dw * dw; }
+                const dist = Math.sqrt(d2),
+                    rr = dist / radius;
+                let fi, fj;
+                if (dist < .16) { const core = (.16 - dist) / .16;
+                    fi = fj = -1 - 4 * core; } else if (rr < .28) { fi = fj = rr / .28 - 1; } else {
+                    const envelope = 1 - Math.abs(2 * rr - 1.28) / .72,
+                        ti = type[i],
+                        tj = type[j];
+                    fi = matrix[ti * SPECIES + tj] * envelope;
+                    fj = matrix[tj * SPECIES + ti] * envelope;
+                }
+                const inv = forceScale / dist,
+                    ai = fi * inv,
+                    aj = fj * inv;
+                a[oi] += dx * ai;
+                a[oi + 1] += dy * ai;
+                a[oi + 2] += dz * ai;
+                a[oi + 3] += dw * ai;
+                a[oj] -= dx * aj;
+                a[oj + 1] -= dy * aj;
+                a[oj + 2] -= dz * aj;
+                a[oj + 3] -= dw * aj;
+            }
+
+            function physicsJS(dt) {
+                acc.fill(0);
+                buildFallbackGrid();
+                const r2 = radius * radius,
+                    step = dt,
+                    drag = Math.exp(-2.15 * dt),
+                    forceScale = 5.2;
+                for (let q = 0; q < activeCount; q++) { const key = activeCells[q],
+                        head = gridHead[key]; for (let i = head; i !== -1; i = gridNext[i]) for (let j = gridNext[i];
+                        j !== -1; j = gridNext[j]) interactJS(i, j, r2, forceScale);
+                    let z = key,
+                        d = z % GRID;
+                    z = (z - d) / GRID;
+                    const c = z % GRID;
+                    z = (z - c) / GRID;
+                    const b = z % GRID,
+                        a = (z - b) / GRID; for (let k = 0; k < neighborOffsets.length; k += 4) { let aa = a +
+                            neighborOffsets[k],
+                            bb = b + neighborOffsets[k + 1],
+                            cc = c + neighborOffsets[k + 2],
+                            dd = d + neighborOffsets[k + 3]; if (aa < 0) aa += GRID;
+                        else if (aa >= GRID) aa -= GRID; if (bb < 0) bb += GRID;
+                        else if (bb >= GRID) bb -= GRID; if (cc < 0) cc += GRID;
+                        else if (cc >= GRID) cc -= GRID; if (dd < 0) dd += GRID;
+                        else if (dd >= GRID) dd -= GRID; const other = gridHead[(((aa * GRID + bb) * GRID + cc) * GRID +
+                            dd)]; if (other === -1) continue; for (let i = head; i !== -1; i = gridNext[i]) for (let j =
+                                other; j !== -1; j = gridNext[j]) interactJS(i, j, r2, forceScale); } }
+                for (let i = 0; i < n; i++) { const o = i * 4;
+                    let vx = (vel[o] + acc[o] * step) * drag,
+                        vy = (vel[o + 1] + acc[o + 1] * step) * drag,
+                        vz = (vel[o + 2] + acc[o + 2] * step) * drag,
+                        vw = (vel[o + 3] + acc[o + 3] * step) * drag,
+                        m2 = vx * vx + vy * vy + vz * vz + vw * vw; if (m2 > 51.84) { const s = 7.2 / Math.sqrt(m2);
+                        vx *= s;
+                        vy *= s;
+                        vz *= s;
+                        vw *= s; }
+                    vel[o] = vx;
+                    vel[o + 1] = vy;
+                    vel[o + 2] = vz;
+                    vel[o + 3] = vw;
+                    let x = pos[o] + vx * step,
+                        y = pos[o + 1] + vy * step,
+                        z = pos[o + 2] + vz * step,
+                        w = pos[o + 3] + vw * step;
+                    while (x > HALF) x -= WORLD;
+                    while (x < -HALF) x += WORLD;
+                    while (y > HALF) y -= WORLD;
+                    while (y < -HALF) y += WORLD;
+                    while (z > HALF) z -= WORLD;
+                    while (z < -HALF) z += WORLD;
+                    while (w > HALF) w -= WORLD;
+                    while (w < -HALF) w += WORLD;
+                    pos[o] = x;
+                    pos[o + 1] = y;
+                    pos[o + 2] = z;
+                    pos[o + 3] = w; }
+            }
+
+            // ----- Camera & projection (optimized) -----
+            function updateCameraTrig() {
+                cameraTrig[0] = Math.cos(angles.xy);
+                cameraTrig[1] = Math.sin(angles.xy);
+                cameraTrig[2] = Math.cos(angles.xz);
+                cameraTrig[3] = Math.sin(angles.xz);
+                cameraTrig[4] = Math.cos(angles.xw);
+                cameraTrig[5] = Math.sin(angles.xw);
+                cameraTrig[6] = Math.cos(angles.yz);
+                cameraTrig[7] = Math.sin(angles.yz);
+                cameraTrig[8] = Math.cos(angles.yw);
+                cameraTrig[9] = Math.sin(angles.yw);
+                cameraTrig[10] = Math.cos(angles.zw);
+                cameraTrig[11] = Math.sin(angles.zw);
+            }
+
+            function projectPointInto(x, y, z, w, out, index) {
+                let c = cameraTrig[0],
+                    s = cameraTrig[1],
+                    t = x * c - y * s;
+                y = x * s + y * c;
+                x = t;
+                c = cameraTrig[2];
+                s = cameraTrig[3];
+                t = x * c - z * s;
+                z = x * s + z * c;
+                x = t;
+                c = cameraTrig[4];
+                s = cameraTrig[5];
+                t = x * c - w * s;
+                w = x * s + w * c;
+                x = t;
+                c = cameraTrig[6];
+                s = cameraTrig[7];
+                t = y * c - z * s;
+                z = y * s + z * c;
+                y = t;
+                c = cameraTrig[8];
+                s = cameraTrig[9];
+                t = y * c - w * s;
+                w = y * s + w * c;
+                y = t;
+                c = cameraTrig[10];
+                s = cameraTrig[11];
+                t = z * c - w * s;
+                w = z * s + w * c;
+                z = t;
+                x /= HALF;
+                y /= HALF;
+                z /= HALF;
+                w /= HALF;
+                const p4 = 3.25 / (3.25 - w);
+                x *= p4;
+                y *= p4;
+                z *= p4;
+                const p3 = 4.1 / (4.1 - z);
+                out[index] = centerX + x * viewScale * p3;
+                out[index + 1] = centerY + y * viewScale * p3;
+            }
+
+            const tesseractVerts = new Float32Array(64),
+                tesseractProjected = new Float32Array(32),
+                tesseractEdges = [];
+            for (let i = 0; i < 16; i++) { const o = i * 4;
+                tesseractVerts[o] = (i & 1) ? HALF : -HALF;
+                tesseractVerts[o + 1] = (i & 2) ? HALF : -HALF;
+                tesseractVerts[o + 2] = (i & 4) ? HALF : -HALF;
+                tesseractVerts[o + 3] = (i & 8) ? HALF : -HALF; for (let bit = 0; bit < 4; bit++) { const j = i ^ (1 <<
+                        bit); if (i < j) tesseractEdges.push(i, j, bit); } }
+
+            function drawTesseract() { if (!showCube) return; for (let i = 0; i < 16; i++) { const o = i * 4;
+                    projectPointInto(tesseractVerts[o], tesseractVerts[o + 1], tesseractVerts[o + 2], tesseractVerts[
+                        o + 3], tesseractProjected, i * 2); }
+                ctx.save();
+                ctx.lineWidth = 1;
+                ctx.beginPath(); for (let k = 0; k < tesseractEdges.length; k += 3) { if (tesseractEdges[k + 2] ===
+                    3) continue; const a = tesseractEdges[k] * 2,
+                        b = tesseractEdges[k + 1] * 2;
+                    ctx.moveTo(tesseractProjected[a], tesseractProjected[a + 1]);
+                    ctx.lineTo(tesseractProjected[b], tesseractProjected[b + 1]); }
+                ctx.strokeStyle = 'rgba(168,187,215,.10)';
+                ctx.stroke();
+                ctx.beginPath(); for (let k = 0; k < tesseractEdges.length; k += 3) { if (tesseractEdges[k + 2] !==
+                    3) continue; const a = tesseractEdges[k] * 2,
+                        b = tesseractEdges[k + 1] * 2;
+                    ctx.moveTo(tesseractProjected[a], tesseractProjected[a + 1]);
+                    ctx.lineTo(tesseractProjected[b], tesseractProjected[b + 1]); }
+                ctx.strokeStyle = 'rgba(110,231,255,.18)';
+                ctx.stroke();
+                ctx.restore(); }
+
+            // Optimized particle projection with interpolation and local vars
+            function projectParticles(now) {
+                bucketHead.fill(-1);
+                const c0 = cameraTrig[0],
+                    s0 = cameraTrig[1],
+                    c1 = cameraTrig[2],
+                    s1 = cameraTrig[3],
+                    c2 = cameraTrig[4],
+                    s2 = cameraTrig[5],
+                    c3 = cameraTrig[6],
+                    s3 = cameraTrig[7],
+                    c4 = cameraTrig[8],
+                    s4 = cameraTrig[9],
+                    c5 = cameraTrig[10],
+                    s5 = cameraTrig[11];
+                const interpolate = true;
+                const blend = Math.min(1, Math.max(0, (now - snapshotStart) / snapshotInterval));
+                const P = pos,
+                    Q = prevPos || pos;
+                const cx = centerX,
+                    cy = centerY,
+                    vs = viewScale,
+                    hf = HALF,
+                    wd = WORLD,
+                    sl = sliceMode,
+                    sw = sliceW;
+                const pX = projectedX,
+                    pY = projectedY,
+                    pS = projectedSize,
+                    pA = projectedAlpha,
+                    bN = bucketNext,
+                    bH = bucketHead;
+                const types = type,
+                    pal = palette;
+                const p4_const = 3.25,
+                    p3_const = 4.1;
+                const isMob = isMobile;
+                for (let i = 0; i < n; i++) {
+                    const o = i * 4;
+                    let x, y, z, w, t;
+                    if (interpolate && Q !== P) {
+                        let dx = P[o] - Q[o],
+                            dy = P[o + 1] - Q[o + 1],
+                            dz = P[o + 2] - Q[o + 2],
+                            dw = P[o + 3] - Q[o + 3];
+                        if (dx > hf) dx -= wd;
+                        else if (dx < -hf) dx += wd;
+                        if (dy > hf) dy -= wd;
+                        else if (dy < -hf) dy += wd;
+                        if (dz > hf) dz -= wd;
+                        else if (dz < -hf) dz += wd;
+                        if (dw > hf) dw -= wd;
+                        else if (dw < -hf) dw += wd;
+                        x = Q[o] + dx * blend;
+                        y = Q[o + 1] + dy * blend;
+                        z = Q[o + 2] + dz * blend;
+                        w = Q[o + 3] + dw * blend;
+                        if (x > hf) x -= wd;
+                        else if (x < -hf) x += wd;
+                        if (y > hf) y -= wd;
+                        else if (y < -hf) y += wd;
+                        if (z > hf) z -= wd;
+                        else if (z < -hf) z += wd;
+                        if (w > hf) w -= wd;
+                        else if (w < -hf) w += wd;
+                    } else { x = P[o];
+                        y = P[o + 1];
+                        z = P[o + 2];
+                        w = P[o + 3]; }
+                    // 4D rotation
+                    t = x * c0 - y * s0;
+                    y = x * s0 + y * c0;
+                    x = t;
+                    t = x * c1 - z * s1;
+                    z = x * s1 + z * c1;
+                    x = t;
+                    t = x * c2 - w * s2;
+                    w = x * s2 + w * c2;
+                    x = t;
+                    t = y * c3 - z * s3;
+                    z = y * s3 + z * c3;
+                    y = t;
+                    t = y * c4 - w * s4;
+                    w = y * s4 + w * c4;
+                    y = t;
+                    t = z * c5 - w * s5;
+                    w = z * s5 + w * c5;
+                    z = t;
+                    const worldW = w;
+                    x /= hf;
+                    y /= hf;
+                    z /= hf;
+                    w /= hf;
+                    const p4 = p4_const / (p4_const - w);
+                    x *= p4;
+                    y *= p4;
+                    z *= p4;
+                    const p3 = p3_const / (p3_const - z);
+                    const depthScale = p4 * p3;
+                    let alpha = .92;
+                    let size = (isMob ? 1.9 : 2.1) * Math.max(.55, Math.min(1.85, depthScale));
+                    if (sl) {
+                        const dw = Math.abs(worldW - sw);
+                        const band = 2.4;
+                        alpha = Math.exp(-(dw * dw) / (band * band));
+                        size *= .74 + alpha * .52;
+                    } else {
+                        alpha *= .68 + .32 * Math.max(0, 1 - Math.abs(w) / 1.9);
+                    }
+                    const px = cx + x * vs * p3;
+                    const py = cy + y * vs * p3;
+                    pX[i] = px;
+                    pY[i] = py;
+                    pS[i] = size;
+                    pA[i] = alpha;
+                    const b = Math.max(0, Math.min(31, ((z + 1.2) / 2.4 * 32) | 0));
+                    bN[i] = bH[b];
+                    bH[b] = i;
+                }
+            }
+
+            // ----- Rendering -----
+            function renderGPU() {
+                ensureGPUCapacity(n);
+                let count = 0,
+                    o = 0;
+                const d = gpuData,
+                    w = W,
+                    h = H,
+                    dpr = DPR,
+                    pmax = gpuPointMax;
+                for (let b = 0; b < 32; b++)
+                    for (let i = bucketHead[b]; i !== -1; i = bucketNext[i]) {
+                        const a = projectedAlpha[i];
+                        if (a < .035) continue;
+                        const x = projectedX[i],
+                            y = projectedY[i],
+                            r = projectedSize[i];
+                        if (x < -r || x > w + r || y < -r || y > h + r) continue;
+                        d[o++] = x / w * 2 - 1;
+                        d[o++] = 1 - y / h * 2;
+                        d[o++] = Math.min(pmax, r * 2 * dpr);
+                        d[o++] = a;
+                        d[o++] = type[i];
+                        count++;
+                    }
+                gl.clear(gl.COLOR_BUFFER_BIT);
+                gpuBufferIndex = (gpuBufferIndex + 1) % gpuBuffers.length;
+                const buffer = gpuBuffers[gpuBufferIndex];
+                bindGPUBuffer(buffer);
+                gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.subarray(0, o));
+                gl.useProgram(gpuProgram);
+                gl.drawArrays(gl.POINTS, 0, count);
+            }
+
+            function renderCanvas() {
+                ctx.save();
+                if (!particleSprites.length) buildParticleSprites();
+                for (let b = 0; b < 32; b++)
+                    for (let i = bucketHead[b]; i !== -1; i = bucketNext[i]) {
+                        const a = projectedAlpha[i];
+                        if (a < .035) continue;
+                        const x = projectedX[i],
+                            y = projectedY[i],
+                            r = projectedSize[i];
+                        if (x < -r || x > W + r || y < -r || y > H + r) continue;
+                        ctx.globalAlpha = a;
+                        ctx.drawImage(particleSprites[type[i]], x - r, y - r, r * 2, r * 2);
+                    }
+                ctx.restore();
+            }
+
+            function drawSliceGuide() { if (!sliceMode) return;
+                ctx.save();
+                ctx.fillStyle = 'rgba(220,244,255,.58)';
+                ctx.font = '11px ui-monospace,monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(`HYPERSLICE  w = ${sliceW.toFixed(2)}`, centerX, Math.max(86, H - (ui.panel.classList
+                    .contains('hidden') ? 28 : 132)));
+                ctx.restore(); }
+
+            // ----- Main loop -----
+            function frame(now) {
+                const rawDt = Math.min(.25, (now - lastTime) / 1000 || 0);
+                lastTime = now;
+                if (running) {
+                    if (!workerMode && (mainWasmMode || !physicsWorker)) {
+                        const simDt = rawDt * speed;
+                        if (simDt > 0) { if (mainWasmMode) physicsMainWasm(simDt);
+                            else physicsJS(simDt); }
+                    }
+                    if (autoSpin) { angles.xy += spin.xy * rawDt;
+                        angles.xz += spin.xz * rawDt;
+                        angles.xw += spin.xw * rawDt;
+                        angles.yz += spin.yz * rawDt;
+                        angles.yw += spin.yw * rawDt;
+                        angles.zw += spin.zw * rawDt; }
+                }
+                ctx.clearRect(0, 0, W, H);
+                updateCameraTrig();
+                drawTesseract();
+                projectParticles(now);
+                if (gpuEnabled) renderGPU();
+                else renderCanvas();
+                drawSliceGuide();
+                renderDirty = false;
+                lastRenderAt = now;
+                renderFrames++;
+                if (now - renderFpsClock >= 500) { ui.fps.textContent = Math.round(renderFrames * 1000 / (now -
+                        renderFpsClock));
+                    renderFrames = 0;
+                    renderFpsClock = now; }
+                requestAnimationFrame(frame);
+            }
+
+            // ----- UI helpers -----
+            function rand(a = -1, b = 1) { return a + Math.random() * (b - a); }
+
+            function setDynamics(nextRadius, nextSpeed) {
+                radius = Math.round(nextRadius * 10) / 10;
+                speed = Math.round(nextSpeed * 10) / 10;
+                ui.radius.value = String(radius);
+                ui.radiusOut.value = radius.toFixed(2);
+                ui.speed.value = String(speed);
+                ui.speedOut.value = speed.toFixed(1) + '×';
+                rebuildFallbackOffsets();
+            }
+
+            function markScenarioCustom() { activeScenario = 'custom'; if (ui.scenario) ui.scenario.value = 'custom'; }
+
+            function setScenarioLaws(name) {
+                matrix.fill(0);
+                for (let i = 0; i < SPECIES; i++)
+                    for (let j = 0; j < SPECIES; j++) {
+                        let v = 0;
+                        if (name === 'plasma') { const sameCharge = (i & 1) === (j & 1);
+                            v = sameCharge ? -.72 : .84; if (i === j) v = -.82; } else if (name === 'phase') { const
+                                samePhase = (i < 3) === (j < 3);
+                            v = samePhase ? (i === j ? .76 : .58) : -.86; } else if (name === 'crystal') { const
+                                paired = (j === (i + 1) % SPECIES) || (i === (j + 1) % SPECIES);
+                            v = i === j ? .48 : paired ? .74 : -.24; } else if (name === 'disk') { v = i === j ? .30 :
+                                .42; } else if (name === 'tissue') { const adjacent = Math.abs(i - j) === 1 || Math
+                                    .abs(i - j) === SPECIES - 1;
+                            v = i === j ? .78 : adjacent ? .18 : -.48; }
+                        matrix[i * SPECIES + j] = v;
+                    }
+                renderMatrix();
+                syncWorkerLaws();
+            }
+
+            function applyScenario(name) {
+                activeScenario = name;
+                if (name === 'custom') { flash('Custom scenario retained'); return; }
+                ui.preset.value = 'custom';
+                if (name === 'plasma') setDynamics(6.6, 1.6);
+                else if (name === 'phase') setDynamics(5.5, .7);
+                else if (name === 'crystal') setDynamics(4.2, .35);
+                else if (name === 'disk') setDynamics(7.2, .8);
+                else if (name === 'tissue') setDynamics(5.0, .45);
+                setScenarioLaws(name);
+                seedParticles();
+                resetWorkerSimulation();
+                renderDirty = true;
+                const labels = { plasma: 'Ionic plasma', phase: 'Oil–water separation', crystal: 'Crystal nucleation',
+                    disk: 'Accretion disk', tissue: 'Cell sorting' };
+                flash(labels[name] + ' loaded');
+            }
+
+            function setPreset(name) {
+                if (name === 'custom') { renderMatrix();
+                    syncWorkerLaws(); return; }
+                matrix.fill(0);
+                if (name === 'hunters') { for (let i = 0; i < SPECIES; i++) { matrix[i * SPECIES + i] = .22;
+                        matrix[i * SPECIES + (i + 1) % SPECIES] = .95;
+                        matrix[i * SPECIES + (i + SPECIES - 1) % SPECIES] = -.58;
+                        matrix[i * SPECIES + (i + 2) % SPECIES] = rand(-.25, .25); } } else if (name === 'cells') {
+                    for (let i = 0; i < SPECIES; i++)
+                        for (let j = 0; j < SPECIES; j++) matrix[i * SPECIES + j] = i === j ? rand(.45, .82) : rand(-
+                            .52, .20);
+                } else if (name === 'symmetry') { for (let i = 0; i < SPECIES; i++)
+                        for (let j = i; j < SPECIES; j++) { const v = i === j ? rand(.18, .58) : rand(-.65, .75);
+                            matrix[i * SPECIES + j] = matrix[j * SPECIES + i] = v; } } else if (name === 'chaos') {
+                    for (let i = 0; i < matrix.length; i++) matrix[i] = rand(-1, 1); } else { for (let i = 0; i <
+                        SPECIES; i++)
+                        for (let j = 0; j < SPECIES; j++) { let v = rand(-.72, .84); if (i === j) v = rand(.2, .67); if (
+                                (j + 1) % SPECIES === i) v -= .25;
+                            matrix[i * SPECIES + j] = Math.max(-1, Math.min(1, v)); } }
+                renderMatrix();
+                syncWorkerLaws();
+            }
+
+            function mutate(amount = .16) { markScenarioCustom(); for (let i = 0; i < matrix.length; i++) matrix[i] =
+                    Math.max(-1, Math.min(1, matrix[i] + rand(-amount, amount)));
+                renderMatrix();
+                syncWorkerLaws();
+                flash('Laws mutated'); }
+
+            function forceColor(v) { const a = Math.min(1, Math.abs(v)); return v >= 0 ?
+                    `rgba(75,220,255,${.18+a*.76})` :
+                    `rgba(255,91,105,${.18+a*.76})`; }
+
+            function textColorForBg(hex) { const v = parseInt(hex.slice(1), 16),
+                    r = v >> 16 & 255,
+                    g = v >> 8 & 255,
+                    b = v & 255; return (r * 299 + g * 587 + b * 114) / 1000 > 165 ? '#08111f' : '#eef7ff'; }
+
+            function renderLegend() { ui.rulesLegend.textContent = ''; for (let i = 0; i < SPECIES; i++) { const chip =
+                        document.createElement('span');
+                    chip.className = 'legend-chip';
+                    chip.innerHTML = `<i style="background:${palette[i]}"></i>${colorNames[i]}`;
+                    ui.rulesLegend.appendChild(chip); } }
+
+            function renderMatrix() {
+                ui.matrix.style.gridTemplateColumns = `repeat(${SPECIES+1},28px)`;
+                ui.matrix.textContent = '';
+                const corner = document.createElement('div');
+                corner.className = 'matrix-corner';
+                corner.textContent = '→';
+                corner.title = 'Rows react to columns';
+                ui.matrix.appendChild(corner);
+                for (let col = 0; col < SPECIES; col++) { const h = document.createElement('div');
+                    h.className = 'matrix-head';
+                    h.textContent = colorNames[col][0];
+                    h.style.background = palette[col];
+                    h.style.color = textColorForBg(palette[col]);
+                    h.title = `Column: ${colorNames[col]}`;
+                    ui.matrix.appendChild(h); }
+                for (let row = 0; row < SPECIES; row++) { const side = document.createElement('div');
+                    side.className = 'matrix-side';
+                    side.textContent = colorNames[row][0];
+                    side.style.background = palette[row];
+                    side.style.color = textColorForBg(palette[row]);
+                    side.title = `Row: ${colorNames[row]}`;
+                    ui.matrix.appendChild(side); for (let col = 0; col < SPECIES; col++) { const idx = row * SPECIES +
+                            col,
+                            b = document.createElement('button');
+                        b.className = 'matrix-cell';
+                        b.style.background = forceColor(matrix[idx]);
+                        b.title = `${colorNames[row]} → ${colorNames[col]}: ${matrix[idx].toFixed(2)}`;
+                        b.dataset.i = idx;
+                        ui.matrix.appendChild(b); } }
+                renderLegend();
+            }
+
+            function cycleCell(i, direction = 1) { markScenarioCustom();
+                let v = matrix[i] + .25 * direction; if (v > 1) v = -1; if (v < -1) v = 1;
+                matrix[i] = Math.round(v * 4) / 4;
+                renderMatrix();
+                syncWorkerLaws(); }
+
+            let paintDown = false,
+                paintDir = 1,
+                lastPainted = -1;
+            ui.matrix.addEventListener('pointerdown', e => { const b = e.target.closest('.matrix-cell'); if (!b) return;
+                e.preventDefault();
+                paintDown = true;
+                const i = +b.dataset.i;
+                lastPainted = i;
+                paintDir = matrix[i] > .75 ? -1 : 1;
+                cycleCell(i, paintDir); try { b.setPointerCapture?.(e.pointerId); } catch (_) {} });
+            ui.matrix.addEventListener('pointermove', e => { if (!paintDown) return; const el = document.elementFromPoint(
+                    e.clientX, e.clientY)?.closest?.('.matrix-cell'); if (!el) return; const idx = +el.dataset.i; if (
+                    idx !== lastPainted) { lastPainted = idx;
+                    cycleCell(idx, paintDir); } });
+            addEventListener('pointerup', () => { paintDown = false;
+                lastPainted = -1; });
+
+            function flash(text) { ui.hint.textContent = text;
+                ui.hint.classList.add('show');
+                clearTimeout(flash.t);
+                flash.t = setTimeout(() => ui.hint.classList.remove('show'), 850); }
+
+            function togglePause() { running = !running;
+                ui.pause.textContent = running ? 'Ⅱ' : '▶';
+                ui.pause.classList.toggle('active', !running);
+                workerValue('pause', !running);
+                renderDirty = true;
+                flash(running ? 'Simulation running' : 'Paused'); }
+
+            function togglePanel() { ui.panel.classList.toggle('hidden');
+                $('panelBtn').textContent = ui.panel.classList.contains('hidden') ? '⌃' : '⌄';
+                renderDirty = true; }
+
+            // ----- Event binding -----
+            ui.pause.onclick = togglePause;
+            $('randomBtn').onclick = () => { markScenarioCustom();
+                ui.preset.value = 'chaos';
+                setPreset('chaos');
+                seedParticles();
+                resetWorkerSimulation();
+                flash('New 4D universe'); };
+            $('helpBtn').onclick = () => ui.help.classList.add('open');
+            $('closeHelp').onclick = () => ui.help.classList.remove('open');
+            ui.help.onclick = e => { if (e.target === ui.help) ui.help.classList.remove('open'); };
+            $('panelBtn').onclick = togglePanel;
+            ui.scenario.onchange = () => applyScenario(ui.scenario.value);
+            ui.preset.onchange = () => { markScenarioCustom();
+                setPreset(ui.preset.value);
+                seedParticles();
+                resetWorkerSimulation(); };
+            ui.count.oninput = () => ui.countOut.value = ui.count.value;
+            ui.count.onchange = () => allocate(+ui.count.value);
+            ui.radius.oninput = () => { radius = +ui.radius.value;
+                ui.radiusOut.value = radius.toFixed(2);
+                rebuildFallbackOffsets();
+                workerValue('radius', radius); };
+
+            function applySpeedSlider() { speed = Math.max(.1, Math.min(20, Math.round(+ui.speed.value * 10) / 10));
+                ui.speed.value = String(speed);
+                ui.speedOut.value = speed.toFixed(1) + '×';
+                ui.speed.dataset.requested = speed.toFixed(1);
+                workerValue('speed', speed); }
+            ui.speed.addEventListener('input', applySpeedSlider, { passive: true });
+            ui.speed.addEventListener('change', applySpeedSlider, { passive: true });
+            ui.slice.oninput = () => { sliceW = +ui.slice.value;
+                ui.sliceOut.value = sliceW.toFixed(2);
+                renderDirty = true; };
+            ui.view.onclick = () => { sliceMode = !sliceMode;
+                ui.panel.classList.toggle('slice-on', sliceMode);
+                ui.view.classList.toggle('active', sliceMode);
+                ui.view.textContent = sliceMode ? 'Slice' : '4D';
+                renderDirty = true;
+                flash(sliceMode ? 'W hyperslice view' : 'Full 4D projection'); };
+            ui.drag.onclick = () => { wDrag = !wDrag;
+                ui.drag.classList.toggle('active', wDrag);
+                ui.drag.textContent = wDrag ? 'XW' : 'XYZ';
+                flash(wDrag ? 'Drag rotates through W' : 'Drag rotates XYZ'); };
+            ui.cube.onclick = () => { showCube = !showCube;
+                ui.cube.classList.toggle('active', showCube);
+                renderDirty = true; };
+            ui.rules.onclick = () => { ui.panel.classList.toggle('rules-open');
+                ui.rules.classList.toggle('active');
+                renderDirty = true; };
+            $('mutateBtn').onclick = () => mutate(.14);
+            $('invertBtn').onclick = () => { markScenarioCustom(); for (let i = 0; i < matrix.length; i++) matrix[
+                    i] *= -1;
+                renderMatrix();
+                syncWorkerLaws();
+                flash('Forces inverted'); };
+
+            // ----- Input -----
+            const pointers = new Map();
+            let lastPinch = 0;
+            canvas.addEventListener('pointerdown', e => { try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+                pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                autoSpin = false; });
+            canvas.addEventListener('pointermove', e => { const old = pointers.get(e.pointerId); if (!old) return;
+                const current = { x: e.clientX, y: e.clientY };
+                pointers.set(e.pointerId, current); if (pointers.size === 1) { const dx = current.x - old.x,
+                        dy = current.y - old.y,
+                        verticalDy = isMobile ? -dy : dy; if (wDrag) { angles.xw += dx * .006;
+                        angles.yw += verticalDy * .006; } else { angles.xz += dx * .006;
+                        angles.yz += verticalDy * .006; }
+                    renderDirty = true; } else if (pointers.size === 2) { const it = pointers.values(),
+                        a = it.next().value,
+                        b = it.next().value,
+                        d = Math.hypot(a.x - b.x, a.y - b.y); if (lastPinch) viewScale *= Math.max(.92, Math.min(
+                        1.08, d / lastPinch));
+                    lastPinch = d;
+                    renderDirty = true; } });
+            const endPointer = e => { pointers.delete(e.pointerId); if (pointers.size < 2) lastPinch = 0; };
+            canvas.addEventListener('pointerup', endPointer);
+            canvas.addEventListener('pointercancel', endPointer);
+            canvas.addEventListener('wheel', e => { e.preventDefault();
+                viewScale *= Math.exp(-e.deltaY * .001);
+                viewScale = Math.max(Math.min(W, H) * .18, Math.min(Math.min(W, H) * .78, viewScale));
+                renderDirty = true; }, { passive: false });
+            canvas.addEventListener('dblclick', () => { autoSpin = !autoSpin;
+                flash(autoSpin ? 'Auto rotation on' : 'Auto rotation off'); });
+            addEventListener('keydown', e => { if (e.target.matches('input,select')) return; if (e.code === 'Space') { e
+                    .preventDefault();
+                    togglePause(); } else if (e.key.toLowerCase() === 'r') $('randomBtn').click(); else if (e.key
+                    .toLowerCase() === 'm') mutate(.14); else if (e.key.toLowerCase() === 'h') togglePanel(); else if (
+                    e.key.toLowerCase() === 'w') ui.drag.click(); });
+            particleCanvas.addEventListener('webglcontextlost', e => { e.preventDefault();
+                gpuEnabled = false;
+                particleCanvas.style.display = 'none';
+                renderDirty = true;
+                flash('Canvas renderer active'); });
+            particleCanvas.addEventListener('webglcontextrestored', () => { gpuBuffers = [];
+                gpuCapacity = 0;
+                initGPU();
+                resize();
+                renderDirty = true;
+                flash('GPU renderer restored'); });
+            addEventListener('resize', resize, { passive: true });
+
+            // ----- Debug API -----
+            window.__PL4D_DEBUG__ = {
+                get state() { return { particles: n, requestedSpeed: speed, appliedSpeed: workerAppliedSpeed,
+                        simTime: workerSimTime, physicsSteps: workerPhysicsSteps, workerReady, workerMode,
+                        renderFps: +ui.fps.textContent || 0 }; },
+                request() { physicsWorker?.postMessage({ type: 'debug' }); },
+                setSpeed(v) { ui.speed.value = String(v);
+                    applySpeedSlider(); }
+            };
+
+            // ----- Init -----
+            resize();
+            allocate(n);
+            setPreset('coral');
+            buildParticleSprites();
+            initGPU();
+            createPhysicsWorker();
+            ui.countOut.value = n;
+            ui.radiusOut.value = radius.toFixed(2);
+            ui.speedOut.value = speed.toFixed(1) + '×';
+            requestAnimationFrame(frame);
+            setTimeout(() => flash('Drag space • tap XYZ for W rotation'), 550);
+        })();
+    </script>
 </body>
 </html>
